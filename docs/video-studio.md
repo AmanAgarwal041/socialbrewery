@@ -7,7 +7,7 @@ It has two parts:
 
 1. **A knowledge pack** in `studio/`: style guide, copy rules, voice and audio rules, image creation, YouTube SEO,
    distribution, a review checklist, motion styles, agent playbooks, a HyperFrames + GSAP composition template,
-   brand kits, bundled OFL fonts, and the vendored MIT skills brag and cinetic.
+   brand kits, bundled OFL fonts, and the vendored MIT skills brag, cinetic, and rive.
 2. **Tools** that turn a scene list into a composition, narrate it, and render it.
 
 ## How the agent sees it
@@ -51,6 +51,10 @@ Compositions are HTML + GSAP, so rendering needs only Chrome. There are three fr
 3. **Any machine or free CI runner** with Node 22+ and ffmpeg: save the composition from `get_video_project`, put `studio/fonts/` next to it as `fonts/`, and run `npx hyperframes@0.8.79 render`.
 
 Motion styles for these effects: `kinetic-typography` (kinetic, split, counter, wipe) and `soft-pop` (pop, a clay-like squash-in on warm colors).
+
+Motion style `rive` (`studio://motion/rive.md`, with Rive's own skill at `studio://vendor/rive/SKILL.md`): the agent builds vector
+graphics as a Rive file with the Rive CLI, renders stills or a frame sequence headless (`--screenshot`, `--advance`), and
+places them in scenes. It asks before installing the CLI, and it needs a computer or Node server (not Workers, not the extension).
 
 ## Requirements
 

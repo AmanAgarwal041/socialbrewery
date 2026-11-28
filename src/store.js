@@ -185,7 +185,63 @@ export async function getMedia(id) {
 /** The organisation's video library, newest first (the last 100 uploads and generated clips). */
 export async function listMedia() {
   const index = await readJson(mediaFile(), []);
-  return (Array.isArray(index) ? index : []).map(({ id, name, mime, bytes, createdAt, source }) => ({ id, name, mime, bytes, createdAt, source }));
+  return (Array.isArray(index) ? index : []).map(({ id, name, mime, bytes, createdAt, source, prompt, script, postIds }) => ({
+    id, name, mime, bytes, createdAt, source,
+    prompt: String(prompt || '').slice(0, 300),
+    script: cleanScript(script),
+    postIds: cleanPostIds(postIds),
+  }));
+}
+
+/**
+ * A read-along script: timed lines a person reads while the video plays. Times are seconds into the
+ * video. Lines are sorted, capped, and never overlap (an end past the next start is pulled back).
+ */
+export function cleanScript(input) {
+  const cues = [];
+  for (const cue of Array.isArray(input) ? input.slice(0, 400) : []) {
+    const text = String(cue?.text ?? '').replace(/\s+/g, ' ').trim().slice(0, 600);
+    const start = Number(cue?.start);
+    const end = Number(cue?.end);
+    if (!text || !Number.isFinite(start) || start < 0 || start > 36000) continue;
+    cues.push({ start: Math.round(start * 100) / 100, end: Number.isFinite(end) && end > start ? Math.round(end * 100) / 100 : Math.round((start + 2) * 100) / 100, text });
+  }
+  cues.sort((a, b) => a.start - b.start);
+  for (let i = 0; i < cues.length - 1; i += 1) {
+    if (cues[i].end > cues[i + 1].start) cues[i].end = Math.max(cues[i].start + 0.1, cues[i + 1].start);
+  }
+  return cues.slice(0, 200);
+}
+
+function cleanPostIds(input) {
+  const ids = (Array.isArray(input) ? input : []).map((id) => String(id || '')).filter((id) => /^[\w-]{1,80}$/.test(id));
+  return [...new Set(ids)].slice(0, 50);
+}
+
+/** Change a library record's read-along script or the posts it is linked to. Other fields are fixed. */
+export async function updateMedia(id, patch = {}) {
+  if (!(await getMedia(id))) return null;
+  let updated = null;
+  await updateJson(mediaFile(), [], (index) => {
+    const list = Array.isArray(index) ? index : [];
+    const record = list.find((item) => item.id === id);
+    if (record) {
+      if (patch.script !== undefined) record.script = cleanScript(patch.script);
+      if (patch.postIds !== undefined) record.postIds = cleanPostIds(patch.postIds);
+      updated = record;
+    }
+    return list;
+  });
+  return updated;
+}
+
+/** Remove a video from the library: its file first, then its record. Posts already made stay. */
+export async function deleteMedia(id) {
+  const record = await getMedia(id);
+  if (!record) return false;
+  await removeEntry(mediaPath(record));
+  await updateJson(mediaFile(), [], (index) => (Array.isArray(index) ? index : []).filter((item) => item.id !== id));
+  return true;
 }
 
 export function mediaPath(record) {
@@ -205,7 +261,7 @@ export function addMediaRecord(record) {
   });
 }
 
-export async function createMedia({ buffer, name, mime, source, prompt }) {
+export async function createMedia({ buffer, name, mime, source, prompt, script }) {
   const id = randomUUID();
   const ext = mime === 'video/webm' ? '.webm' : mime === 'video/quicktime' ? '.mov' : '.mp4';
   const file = `${id}${ext}`;
@@ -220,6 +276,7 @@ export async function createMedia({ buffer, name, mime, source, prompt }) {
     source,
     prompt: prompt || '',
   };
+  if (script) record.script = cleanScript(script);
   await addMediaRecord(record);
   return record;
 }

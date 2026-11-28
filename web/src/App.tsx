@@ -18,6 +18,7 @@ import { OrganisationPage } from '@/pages/organisation'
 import { OverviewPage } from '@/pages/overview'
 import { PublishPage } from '@/pages/publish'
 import { SettingsPage } from '@/pages/settings'
+import { VideosPage } from '@/pages/videos'
 
 function AppRoutes() {
   const { isLoaded, isSignedIn, orgId } = useAuth({ treatPendingAsSignedOut: false })
@@ -62,6 +63,7 @@ function DashboardRoutes() {
         <Route index element={<OverviewPage />} />
         <Route path="overview" element={<OverviewPage />} />
         <Route path="brew" element={<BrewPage />} />
+        <Route path="videos" element={<VideosPage />} />
         <Route path="publish" element={<PublishPage />} />
         <Route path="connectors" element={<ConnectorsPage />} />
         <Route path="connectors/grok" element={<AiConnectorPage client="grok" />} />

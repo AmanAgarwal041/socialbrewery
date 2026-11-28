@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useSearchParams } from 'react-router-dom'
 import { CircleAlert, CircleCheck, Clapperboard, ExternalLink, Library, Loader2, RotateCcw, Send, Upload, X } from 'lucide-react'
 import { toast } from 'sonner'
 import { PageHeader } from '@/components/common'
@@ -83,6 +83,20 @@ export function PublishPage() {
       .then(({ media }) => setLibrary(media))
       .catch(() => setLibrary([]))
   }, [])
+
+  // Arriving from the Videos page with ?media=<id>: start with that library video picked.
+  const [params] = useSearchParams()
+  const wanted = params.get('media')
+  const preselected = useRef(false)
+  useEffect(() => {
+    if (preselected.current || !wanted || !library) return
+    preselected.current = true
+    const item = library.find((entry) => entry.id === wanted)
+    if (item) {
+      setPicked(item)
+      setUploaded({ id: item.id, name: item.name })
+    }
+  }, [wanted, library])
 
   const wantsSlack = selected.has('slack') && states.slack.connected
   useEffect(() => {

@@ -38,7 +38,7 @@ html, body { width: {{W}}px; height: {{H}}px; overflow: hidden; background: var(
 .question { font-weight: 800; font-size: calc(var(--u) * 4.4); text-align: center; max-width: 88%; }
 .url { font-family: var(--mono), monospace; font-size: calc(var(--u) * 2.2); color: var(--muted); }
 #line { position: absolute; left: 0; top: 50%; height: 6px; width: 100%; background: var(--accent); transform: scaleX(0); transform-origin: left; }
-.stat { font-weight: 900; font-size: calc(var(--u) * var(--hsize) * 1.9); line-height: 1; letter-spacing: -0.04em; color: var(--accent); font-variant-numeric: tabular-nums; position: relative; z-index: 2; }
+.stat { text-align: center; font-weight: 900; font-size: calc(var(--u) * var(--hsize) * 1.9); line-height: 1; letter-spacing: -0.04em; color: var(--accent); font-variant-numeric: tabular-nums; position: relative; z-index: 2; }
 .wipe { position: absolute; inset: 0; background: var(--accent); transform-origin: right; z-index: 3; pointer-events: none; }
 .caption { position: absolute; left: 0; right: 0; top: auto; bottom: var(--capy); padding: 0 calc(var(--u) * 4); text-align: center; font-weight: 850; font-size: calc(var(--u) * 3.6); text-shadow: 0 4px 18px rgba(0,0,0,.8); }
 </style>
@@ -73,9 +73,9 @@ html, body { width: {{W}}px; height: {{H}}px; overflow: hidden; background: var(
     if (wipe) tl.fromTo(wipe, { scaleX: 1 }, { scaleX: 0, duration: 0.6, ease: 'power4.inOut' }, t);
     var lead = el.querySelectorAll('.kicker, .stat, .headline, .sub, .shot, .btn');
     if (fx === 'pop') {
-      // Soft, clay-like entrance: each block squashes in and settles.
-      tl.from(lead, { scale: 0, duration: 0.7, stagger: 0.12, ease: 'elastic.out(1, 0.55)' }, t + 0.05);
-      tl.from(lead, { scaleY: 0.7, scaleX: 1.25, duration: 0.45, stagger: 0.12, ease: 'power2.out' }, t + 0.05);
+      // Soft, clay-like entrance: each block pops in from below and settles. One tween only: a second
+      // from() on the same scale would record the first one's start (0) as its end and hide the block.
+      tl.from(lead, { scale: 0, y: 50, duration: 0.7, stagger: 0.12, ease: 'elastic.out(1, 0.55)' }, t + 0.05);
     } else if (fx === 'kinetic' && words.length) {
       // Kinetic type: one word at a time, big and turning, then the line settles.
       tl.from(words, { scale: 2.6, rotation: function (k) { return k % 2 ? 12 : -12; }, opacity: 0, duration: 0.42, stagger: Math.min(0.32, (d * 0.5) / words.length), ease: 'back.out(2)' }, t + 0.1);

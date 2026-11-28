@@ -20,6 +20,8 @@ export type Health = {
   /** Whether each assistant's API key is set (drives the Grok/Claude/OpenAI tabs). */
   agents?: { grok: boolean; claude: boolean; openai?: boolean }
   maxUploadMb?: number
+  /** Whether this server can lay a recorded voice over a video (needs ffmpeg; not on Workers). */
+  voiceTrack?: boolean
   xai: boolean
   youtubeApp: boolean
   youtubeConnected: boolean

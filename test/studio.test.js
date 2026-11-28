@@ -23,7 +23,7 @@ test('studio pack is in sync with studio/', () => {
 test('studio pack has guides, styles, playbooks, brands, and vendored licenses', () => {
   for (const file of ['guides/style-guide.md', 'guides/copy-rules.md', 'motion/cinematic.md', 'motion/graph-to-3d-pillars.md',
     'playbooks/launch-video.md', 'brands/openlit.json', 'brands/default.json', 'templates/composition.html',
-    'vendor/brag/LICENSE', 'vendor/cinetic/LICENSE', 'vendor/cinetic/SKILL.md', 'LICENSES.md']) {
+    'vendor/brag/LICENSE', 'vendor/cinetic/LICENSE', 'vendor/cinetic/SKILL.md', 'vendor/rive/LICENSE', 'vendor/rive/SKILL.md', 'motion/rive.md', 'LICENSES.md']) {
     assert.ok(Object.hasOwn(STUDIO_FILES, file), file);
   }
   const styles = listVideoStyles();

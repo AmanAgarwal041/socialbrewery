@@ -489,14 +489,14 @@ export const STUDIO_TOOLS = [
       additionalProperties: false,
       properties: {
         playbook: { type: 'string', description: 'launch-video, product-short, or explainer-promo. Default launch-video.' },
-        style: { type: 'string', description: 'Motion style id, e.g. cinematic, graph-to-3d-pillars, prompt-motion, product-launch, brag-storytelling, pastel-explainer.' },
+        style: { type: 'string', description: 'Motion style id, e.g. cinematic, graph-to-3d-pillars, prompt-motion, product-launch, brag-storytelling, pastel-explainer, rive.' },
         brand: { type: 'string', description: 'Brand kit id. Default "default".' },
       },
     },
   },
   {
     name: 'list_studio_docs',
-    description: 'Video Studio: list every document in the knowledge pack (guides, motion styles, playbooks, templates, brand kits, vendored brag and cinetic skills) with studio:// URIs.',
+    description: 'Video Studio: list every document in the knowledge pack (guides, motion styles, playbooks, templates, brand kits, vendored brag, cinetic, and rive skills) with studio:// URIs.',
     inputSchema: { type: 'object', additionalProperties: false, properties: {} },
   },
   {
