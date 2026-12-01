@@ -9,7 +9,7 @@ const temp = await fs.mkdtemp(path.join(os.tmpdir(), 'socialbrewery-voice-test-'
 process.env.SOCIALBREWERY_HOME = temp;
 const { runWithOrg } = await import('../src/context.js');
 const store = await import('../src/store.js');
-const { addVoiceToMedia, cameraBox, cameraMergeArgs, voicedName, voiceMergeArgs } = await import('../src/media-voice.js');
+const { addVoiceToMedia, cameraBox, cameraMergeArgs, floorOfSamples, voicedName, voiceMergeArgs } = await import('../src/media-voice.js');
 const ctx = { org: { id: 'a'.repeat(24), name: 'Brewery' }, config: {}, user: null, role: 'admin' };
 
 const hasFfmpeg = (() => {
@@ -40,6 +40,16 @@ test('voiced copies keep the cut suffix last so both cuts stay one video', () =>
   const args = voiceMergeArgs({ video: 'v.mp4', audio: 'a.webm', out: 'o.mp4', seconds: 12.5, offset: 0.04, keepOriginal: true });
   assert.ok(args.join(' ').includes('adelay=40:all=1'));
   assert.ok(args.join(' ').includes('amix=inputs=2'));
+  // Background noise comes out of the recording before it is levelled, and never out of the video's own sound.
+  assert.match(args.join(' '), /\[1:a:0\]aresample=48000,highpass=f=80,afftdn=nr=20:nf=-47,agate=[^,]+,adelay=40:all=1,loudnorm/);
+  assert.ok(!/\[0:a:0\][^;]*afftdn/.test(args.join(' ')));
+  assert.ok(!voiceMergeArgs({ video: 'v.mp4', audio: 'a.webm', out: 'o.mp4', seconds: 5, clean: false }).join(' ').includes('afftdn'));
+  assert.ok(cameraMergeArgs({ video: 'v.mp4', take: 't.webm', out: 'o.mp4', seconds: 5, box: cameraBox({ width: 1920, height: 1080 }), floor: -40 }).join(' ').includes('afftdn=nr=20:nf=-32'));
+  // The background level is the quietest tenth of the recording, and silence is not counted.
+  const pcm = Buffer.alloc(16000 * 2 * 4);
+  for (let i = 0; i < 16000 * 4; i += 1) pcm.writeInt16LE(Math.round((i < 16000 ? 0 : i < 32000 ? 33 : 3277) * Math.sin(i / 5) * Math.SQRT2), i * 2);
+  assert.ok(Math.abs(floorOfSamples(pcm) + 60) < 1.5, `floor ${floorOfSamples(pcm)}`);
+  assert.equal(floorOfSamples(Buffer.alloc(100)), null);
   assert.equal(args[args.indexOf('-c:v') + 1], 'copy');
   assert.equal(args[args.indexOf('-t') + 1], '12.500');
 });
@@ -48,6 +58,8 @@ test('library records take a script and post links, and can be deleted', async (
   await runWithOrg(ctx, async () => {
     const record = await store.createMedia({ buffer: Buffer.from('not really a video'), name: 'clip-16x9.mp4', mime: 'video/mp4', source: 'upload' });
     await store.updateMedia(record.id, { script: [{ start: 0.5, end: 2, text: 'Hello there.' }], postIds: ['p1', 'p1', 'bad id!', 'p2'] });
+    await store.updateMedia(record.id, { title: '  Who is   watching?  ' });
+    assert.equal((await store.listMedia()).find((m) => m.id === record.id).title, 'Who is watching?');
     const [listed] = await store.listMedia();
     assert.deepEqual(listed.script, [{ start: 0.5, end: 2, text: 'Hello there.' }]);
     assert.deepEqual(listed.postIds, ['p1', 'p2']);
@@ -123,3 +135,23 @@ test('a camera take is laid over the video as an inset, with its sound', { skip:
 });
 
 test.after(() => fs.rm(temp, { recursive: true, force: true }));
+
+test('a post the extension made from a library video is linked to that video', async () => {
+  const { mergeExtensionRuns } = await import('../src/extension.js');
+  await runWithOrg(ctx, async () => {
+    const record = await store.createMedia({ buffer: Buffer.from('clip'), name: 'linked-16x9.mp4', mime: 'video/mp4', source: 'upload' });
+    const post = (url, mediaId) => ({ network: 'YouTube', url, title: 'Short', at: Date.now(), mediaId });
+    await mergeExtensionRuns('user_link', {
+      runs: [{ id: 'run-link', title: 'Post video', provider: 'claude', status: 'done', createdAt: Date.now(), updatedAt: Date.now(), steps: [], posts: [
+        post('https://youtube.com/shorts/aaa', record.id),
+        // A video id that is not in this library, and a malformed one, link nothing.
+        post('https://youtube.com/shorts/bbb', '11111111-2222-3333-4444-555555555555'),
+        post('https://youtube.com/shorts/ccc', '../media'),
+      ] }],
+    });
+    const posts = await store.listPosts();
+    assert.equal(posts.find((p) => p.url.endsWith('/aaa')).mediaId, record.id);
+    assert.equal(posts.find((p) => p.url.endsWith('/bbb')).mediaId, undefined);
+    assert.equal(posts.find((p) => p.url.endsWith('/ccc')).mediaId, undefined);
+  });
+});

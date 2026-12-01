@@ -13,6 +13,7 @@ import { brewChatFile, getMedia, loadHistory, saveHistory } from './store.js';
 import { brewRunSummary, saveDashboardRun } from './extension.js';
 import { cfg } from './context.js';
 import { REDDIT_RESEARCH_TOOLS, REDDIT_RESEARCH_TOOL_NAMES, runRedditResearchTool } from './reddit-research.js';
+import { WRITING_RULE, WRITING_TOOL, writingGuide } from './writing.js';
 
 const SYSTEM_TEMPLATE = `You are {{NAME}}, the posting agent inside Socialbrewery. You help one person publish to the channels they connected: YouTube Shorts, LinkedIn, Instagram Reels, X, a Hashnode blog, DEV (dev.to), Slack, and Reddit.
 
@@ -46,6 +47,9 @@ Reddit research (finding leads and potential users):
 - save_reddit_leads, list_reddit_leads, update_reddit_lead: the organisation's lead list (shown on the Reddit page under Leads).
 - Without Reddit API keys these return a searchUrl or url instead of results. Share the link, and mention that the Socialbrewery Chrome extension can do the research in their own browser.
 - Never send direct messages or contact people in bulk. Engaging means one helpful public comment the person approved, with affiliation disclosed.
+
+Writing:
+- get_writing_guide: the humanizer guide. {{WRITING_RULE}}
 
 Rules:
 - If they attached a video, use that mediaId unless they asked for a new generated clip.
@@ -412,7 +416,7 @@ const TOOLS = [
       },
     },
   },
-  ...REDDIT_RESEARCH_TOOLS.map((tool) => ({ type: 'function', function: { name: tool.name, description: tool.description, parameters: tool.inputSchema } })),
+  ...[...REDDIT_RESEARCH_TOOLS, WRITING_TOOL].map((tool) => ({ type: 'function', function: { name: tool.name, description: tool.description, parameters: tool.inputSchema } })),
 ];
 
 function parseArgs(raw) {
@@ -489,7 +493,7 @@ export function agentChat(provider, { messages, tools }) {
 }
 
 function systemPrompt(provider) {
-  return SYSTEM_TEMPLATE.replace('{{NAME}}', agentName(provider));
+  return SYSTEM_TEMPLATE.replace('{{NAME}}', agentName(provider)).replace('{{WRITING_RULE}}', WRITING_RULE);
 }
 
 /**
@@ -648,6 +652,7 @@ function statusFor(name) {
   if (name === 'post_reddit') return 'Posting to Reddit…';
   if (name === 'comment_reddit') return 'Commenting on Reddit…';
   if (name === 'get_research_skill') return 'Reading the research skill…';
+  if (name === 'get_writing_guide') return 'Reading the writing guide…';
   if (name === 'find_subreddits') return 'Finding subreddits…';
   if (name === 'search_reddit') return 'Searching Reddit…';
   if (name === 'get_reddit_thread') return 'Reading the thread…';
@@ -713,6 +718,7 @@ function summarize(name, result) {
 }
 
 async function runTool(name, args, { madeForKids, send, signal }) {
+  if (name === 'get_writing_guide') return { guide: writingGuide() };
   if (name === 'generate_short_video') {
     const record = await generateShort({
       prompt: args.prompt,

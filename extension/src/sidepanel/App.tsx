@@ -8,7 +8,7 @@ import { Markdown } from './markdown'
 import { cloneXaiVoice, OPENAI_VOICES, pickVoice, speakLines, SUPERTONIC_VOICES, VOICE_PROVIDERS, XAI_VOICES } from '@/agent/voice'
 import { addFile, deleteRun, LEAD_STATUSES, listFiles, listLeads, listRuns, loadSettings, missingKey, PROVIDERS, providerInfo, removeFile, removeLeads, saveRun, saveSettings, updateLead, type Lead, type LeadStatus, type MediaFile, type Run, type Settings, type Step } from '@/storage'
 import { useAccount } from './account'
-import { PostVideoView, videoPrompt } from './post-video'
+import { PostVideoView, videoPrompt, type Handoff } from './post-video'
 import { Button, cn, Field, inputClass } from './ui'
 
 type View = 'chat' | 'video' | 'history' | 'leads' | 'settings'
@@ -460,6 +460,24 @@ export function App({ settings, setSettings }: { settings: Settings; setSettings
 
   const keyMissing = Boolean(missingKey(settings))
 
+  // "Post with the extension" on the dashboard's Videos page leaves a note here (see background.ts).
+  const [handoff, setHandoff] = useState<Handoff | null>(null)
+  useEffect(() => {
+    const take = (value: unknown) => {
+      const note = value as Handoff | undefined
+      // Notes older than two minutes are from a click that never reached an open panel.
+      if (!note?.mediaId || Date.now() - note.at > 120_000) return
+      setHandoff(note)
+      setView('video')
+    }
+    void chrome.storage.session.get('postVideoHandoff').then((data) => take(data.postVideoHandoff))
+    const onChange = (changes: Record<string, chrome.storage.StorageChange>, area: string) => {
+      if (area === 'session' && changes.postVideoHandoff?.newValue) take(changes.postVideoHandoff.newValue)
+    }
+    chrome.storage.onChanged.addListener(onChange)
+    return () => chrome.storage.onChanged.removeListener(onChange)
+  }, [])
+
   const update = useCallback((fn: (r: Run) => Run) => {
     if (!runRef.current) return
     const next = fn(runRef.current)
@@ -490,7 +508,11 @@ export function App({ settings, setSettings }: { settings: Settings; setSettings
     bottom.current?.scrollIntoView({ block: 'end' })
   }, [run?.steps.length, pending])
 
+  // The library video the current run is posting, if it started from Post a video with one.
+  const postingMedia = useRef('')
+
   function newChat() {
+    postingMedia.current = ''
     session.current?.stop()
     session.current = null
     runRef.current = null
@@ -540,7 +562,8 @@ export function App({ settings, setSettings }: { settings: Settings; setSettings
         onText: (t) => push({ kind: 'assistant', text: t, at: Date.now() }),
         onAction: (t, isError) => push({ kind: 'action', text: t, at: Date.now(), error: isError }),
         onProgress: setProgress,
-        onPost: (post) => update((r) => ({ ...r, posts: [...r.posts, post] })),
+        // Posts made from a library video carry its id, so the dashboard's Videos page shows it as posted.
+        onPost: (post) => update((r) => ({ ...r, posts: [...r.posts, postingMedia.current ? { ...post, mediaId: postingMedia.current } : post] })),
         onLeads: () => setLeadsVersion((v) => v + 1),
         approve: (request) =>
           new Promise<boolean>((resolve) => {
@@ -637,10 +660,13 @@ export function App({ settings, setSettings }: { settings: Settings; setSettings
             serverUrl={settings.serverUrl}
             signedIn={account.signedIn}
             getToken={account.getToken}
+            handoff={account.loaded ? handoff : null}
+            onHandoffTaken={() => void chrome.storage.session.remove('postVideoHandoff')}
             blocked={keyMissing ? `Add your ${settings.provider === 'claude' ? 'Anthropic' : 'xAI'} key in Settings first` : running ? 'Finish the current run first' : ''}
             onStart={(plan) => {
               newChat()
-              void send(videoPrompt(plan))
+              postingMedia.current = plan.file.libraryId || ''
+                void send(videoPrompt(plan))
             }}
           />
         )}

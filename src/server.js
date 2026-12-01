@@ -1280,10 +1280,11 @@ async function orgRoute(req, res, url, ctx) {
     return;
   }
 
-  // The read-along script and the posts a video is linked to. Any member can change these.
+  // The title, the read-along script, and the posts a video is linked to. Any member can change these.
   if (req.method === 'PATCH' && mediaMatch) {
     const body = await readJsonBody(req);
     const patch = {};
+    if (body.title !== undefined) patch.title = body.title;
     if (body.script !== undefined) patch.script = body.script;
     if (body.postIds !== undefined) patch.postIds = body.postIds;
     if (!(await updateMedia(mediaMatch[1], patch))) throw fail('That video is not in the library.', 404);
@@ -1310,6 +1311,8 @@ async function orgRoute(req, res, url, ctx) {
       audio,
       offset: Number(url.searchParams.get('offset') || 0),
       keepOriginal: url.searchParams.get('keep') === '1',
+      // Background noise is taken out of the recording unless the person switched that off.
+      clean: url.searchParams.get('clean') !== '0',
       // A camera take: where the person's picture goes (see cameraBox for the units).
       camera: url.searchParams.get('cam') === '1'
         ? { x: url.searchParams.get('x'), y: url.searchParams.get('y'), size: url.searchParams.get('size'), shape: url.searchParams.get('shape'), border: url.searchParams.get('rim') !== '0' }

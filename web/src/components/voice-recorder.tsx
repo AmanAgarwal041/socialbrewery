@@ -141,6 +141,7 @@ export function VoiceRecorder({
   const [duration, setDuration] = useState(0)
   const [take, setTake] = useState<Take | null>(null)
   const [keepOriginal, setKeepOriginal] = useState(false)
+  const [clean, setClean] = useState(true)
   const [allCuts, setAllCuts] = useState(true)
   const [progress, setProgress] = useState('')
   const [camera, setCamera] = useState(false)
@@ -470,7 +471,7 @@ export function VoiceRecorder({
       for (const [index, target] of targets.entries()) {
         setProgress(targets.length > 1 ? `Adding your take to ${target.label} (${index + 1} of ${targets.length})` : 'Adding your take to the video')
         const inset = take.camera ? `&cam=1&x=${place.x.toFixed(4)}&y=${place.y.toFixed(4)}&size=${place.size.toFixed(4)}&shape=${place.shape}&rim=${place.rim ? 1 : 0}` : ''
-        const res = await authedFetch(`/api/media/${target.id}/voice?offset=${take.offset.toFixed(3)}&keep=${keepOriginal ? 1 : 0}${inset}`, {
+        const res = await authedFetch(`/api/media/${target.id}/voice?offset=${take.offset.toFixed(3)}&keep=${keepOriginal ? 1 : 0}&clean=${clean ? 1 : 0}${inset}`, {
           method: 'POST',
           headers: { 'Content-Type': take.blob.type.split(';')[0] || (take.camera ? 'video/webm' : 'audio/webm') },
           body: take.blob,
@@ -751,6 +752,12 @@ export function VoiceRecorder({
                     Keep the video's original sound quietly underneath
                   </Label>
                   <Switch id="voice-keep" checked={keepOriginal} onCheckedChange={setKeepOriginal} />
+                </div>
+                <div className="flex items-center justify-between gap-3">
+                  <Label htmlFor="voice-clean" className="text-sm font-normal">
+                    Remove background noise from the recording
+                  </Label>
+                  <Switch id="voice-clean" checked={clean} onCheckedChange={setClean} />
                 </div>
                 {cuts.length > 1 && (
                   <div className="flex items-center justify-between gap-3">

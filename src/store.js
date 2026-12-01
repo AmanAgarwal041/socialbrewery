@@ -185,8 +185,9 @@ export async function getMedia(id) {
 /** The organisation's video library, newest first (the last 100 uploads and generated clips). */
 export async function listMedia() {
   const index = await readJson(mediaFile(), []);
-  return (Array.isArray(index) ? index : []).map(({ id, name, mime, bytes, createdAt, source, prompt, script, postIds }) => ({
+  return (Array.isArray(index) ? index : []).map(({ id, name, title, mime, bytes, createdAt, source, prompt, script, postIds }) => ({
     id, name, mime, bytes, createdAt, source,
+    title: cleanTitle(title),
     prompt: String(prompt || '').slice(0, 300),
     script: cleanScript(script),
     postIds: cleanPostIds(postIds),
@@ -213,12 +214,17 @@ export function cleanScript(input) {
   return cues.slice(0, 200);
 }
 
+/** A display title for a library video. Empty means "show the file name". */
+export function cleanTitle(input) {
+  return String(input ?? '').replace(/\s+/g, ' ').trim().slice(0, 120);
+}
+
 function cleanPostIds(input) {
   const ids = (Array.isArray(input) ? input : []).map((id) => String(id || '')).filter((id) => /^[\w-]{1,80}$/.test(id));
   return [...new Set(ids)].slice(0, 50);
 }
 
-/** Change a library record's read-along script or the posts it is linked to. Other fields are fixed. */
+/** Change a library record's title, read-along script, or the posts it is linked to. Other fields are fixed. */
 export async function updateMedia(id, patch = {}) {
   if (!(await getMedia(id))) return null;
   let updated = null;
@@ -226,6 +232,7 @@ export async function updateMedia(id, patch = {}) {
     const list = Array.isArray(index) ? index : [];
     const record = list.find((item) => item.id === id);
     if (record) {
+      if (patch.title !== undefined) record.title = cleanTitle(patch.title);
       if (patch.script !== undefined) record.script = cleanScript(patch.script);
       if (patch.postIds !== undefined) record.postIds = cleanPostIds(patch.postIds);
       updated = record;
@@ -261,7 +268,7 @@ export function addMediaRecord(record) {
   });
 }
 
-export async function createMedia({ buffer, name, mime, source, prompt, script }) {
+export async function createMedia({ buffer, name, mime, source, prompt, script, title }) {
   const id = randomUUID();
   const ext = mime === 'video/webm' ? '.webm' : mime === 'video/quicktime' ? '.mov' : '.mp4';
   const file = `${id}${ext}`;
@@ -277,6 +284,7 @@ export async function createMedia({ buffer, name, mime, source, prompt, script }
     prompt: prompt || '',
   };
   if (script) record.script = cleanScript(script);
+  if (cleanTitle(title)) record.title = cleanTitle(title);
   await addMediaRecord(record);
   return record;
 }

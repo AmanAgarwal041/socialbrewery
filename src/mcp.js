@@ -28,6 +28,7 @@ import { listSlackChannels } from './slack.js';
 import { deleteReddit, listRedditSubreddits } from './reddit.js';
 import { cfg, publicOrigin } from './context.js';
 import { REDDIT_RESEARCH_TOOLS, REDDIT_RESEARCH_TOOL_NAMES, runRedditResearchTool } from './reddit-research.js';
+import { WRITING_TOOL, writingGuide } from './writing.js';
 import { REDDIT_SKILLS, redditSkill } from './reddit-skills.js';
 import {
   addStudioAsset,
@@ -292,7 +293,7 @@ export const MCP_TOOLS = [
   },
   {
     name: 'publish_hashnode_article',
-    description: 'Publish a Markdown article to the connected Hashnode blog, or save it as a draft. Use draft unless the user asked to publish.',
+    description: 'Publish a Markdown article to the connected Hashnode blog, or save it as a draft. Use draft unless the user asked to publish. Run the get_writing_guide pass on the article first.',
     inputSchema: {
       type: 'object',
       additionalProperties: false,
@@ -330,7 +331,7 @@ export const MCP_TOOLS = [
   },
   {
     name: 'publish_devto_article',
-    description: 'Publish a Markdown article to the connected DEV (dev.to) account, or save it as a draft. Use draft unless the user asked to publish. Marked on DEV as written with some AI help unless aiDisclosure says otherwise.',
+    description: 'Publish a Markdown article to the connected DEV (dev.to) account, or save it as a draft. Use draft unless the user asked to publish. Run the get_writing_guide pass on the article first. Marked on DEV as written with some AI help unless aiDisclosure says otherwise.',
     inputSchema: {
       type: 'object',
       additionalProperties: false,
@@ -467,7 +468,7 @@ const STUDIO_PROJECT = {
   title: { type: 'string' },
   template: { type: 'string', enum: Object.keys(TEMPLATES) },
   formats: { type: 'array', items: { type: 'string', enum: ['9x16', '16x9'] }, description: 'Cuts to build. Default from the template.' },
-  style: { type: 'string', description: 'Motion style id from list_video_styles (for the record and the playbook).' },
+  style: { type: 'string', description: 'Motion style id from list_video_styles. Most are recipes to follow scene by scene; "one-dot" also changes the whole look of the composition (flat paper or black, plain type, one accent dot that travels between scenes), and so does "retro-pop" (color blocks, chunky sign lettering with a hollow word, bouncing letters, moving filler shapes).' },
   brand: { description: 'Brand kit id (e.g. "default", "openlit", or one saved with save_brand_kit) or an inline brand object.' },
   scenes: { type: 'array', items: STUDIO_SCENE },
   cta: { type: 'object', properties: { label: { type: 'string' }, url: { type: 'string' } } },
@@ -489,14 +490,14 @@ export const STUDIO_TOOLS = [
       additionalProperties: false,
       properties: {
         playbook: { type: 'string', description: 'launch-video, product-short, or explainer-promo. Default launch-video.' },
-        style: { type: 'string', description: 'Motion style id, e.g. cinematic, graph-to-3d-pillars, prompt-motion, product-launch, brag-storytelling, pastel-explainer, rive.' },
+        style: { type: 'string', description: 'Motion style id, e.g. cinematic, graph-to-3d-pillars, prompt-motion, product-launch, brag-storytelling, pastel-explainer, one-dot, retro-pop, rive.' },
         brand: { type: 'string', description: 'Brand kit id. Default "default".' },
       },
     },
   },
   {
     name: 'list_studio_docs',
-    description: 'Video Studio: list every document in the knowledge pack (guides, motion styles, playbooks, templates, brand kits, vendored brag, cinetic, and rive skills) with studio:// URIs.',
+    description: 'Video Studio: list every document in the knowledge pack (guides, motion styles, playbooks, templates, brand kits, vendored brag, cinetic, rive, and humanizer skills) with studio:// URIs.',
     inputSchema: { type: 'object', additionalProperties: false, properties: {} },
   },
   {
@@ -516,6 +517,7 @@ export const STUDIO_TOOLS = [
         voice: { type: 'object', description: 'elevenlabsVoiceId, model, speed, kokoroVoice.' },
         cta: { type: 'object', properties: { label: { type: 'string' }, url: { type: 'string' } } },
         keywords: { type: 'array', items: { type: 'string' } },
+        mark: { type: 'object', description: 'Optional brand mark as outlines: { viewBox: "x y w h", paths: [{ d: SVG path data, color: hex }] }. The end card traces and fills it in place of the spinner.' },
         notes: { type: 'string' },
       },
       required: ['id'],
@@ -581,7 +583,7 @@ export const STUDIO_TOOLS = [
 ];
 
 // The connector lists the Reddit research and Video Studio tools after the posting tools.
-MCP_TOOLS.push(...REDDIT_RESEARCH_TOOLS, ...STUDIO_TOOLS);
+MCP_TOOLS.push(...REDDIT_RESEARCH_TOOLS, ...STUDIO_TOOLS, WRITING_TOOL);
 
 export const MCP_PROMPTS = [
   { name: 'make_launch_video', description: 'Make a launch video from a PR, changelog, or docs page with the Video Studio.', arguments: [{ name: 'source', description: 'PR, docs, or changelog URL', required: true }, { name: 'brand', description: 'Brand kit id' }, { name: 'style', description: 'Motion style id' }], playbook: 'launch-video' },
@@ -821,6 +823,7 @@ async function callTool(params, source) {
   }
   if (REDDIT_RESEARCH_TOOL_NAMES.has(name)) return runRedditResearchTool(name, args, source);
   if (name === 'list_video_styles') return listVideoStyles();
+  if (name === 'get_writing_guide') return writingGuide();
   if (name === 'get_video_playbook') return getVideoPlaybook(args);
   if (name === 'list_studio_docs') return { docs: listStudioDocs() };
   if (name === 'get_studio_doc') return readStudioDoc(args.path).text;

@@ -19,6 +19,40 @@ export function voicedName(name, tag = 'my-voice') {
   return `${(cut ? base.slice(0, -cut.length) : base) || 'video'}-${tag}${cut}.mp4`;
 }
 
+/**
+ * The filters that clean a spoken take before it is levelled. `floor` is how loud the take's
+ * background is (dBFS, measured from its quietest moments by `noiseFloor`), so the same settings work
+ * for a quiet microphone and a hot one. A high-pass takes out rumble below the voice, a spectral
+ * denoiser takes out steady noise (room hiss, a fan, a laptop), and a gentle gate lowers what is left
+ * in the pauses by at most 12 dB, so breaths and word endings are not chopped. This runs before
+ * loudnorm, which would otherwise turn the noise up in the pauses.
+ * (ffmpeg's anlmdn removes more, but it crashes on browser recordings in ffmpeg 9, so it is not used.)
+ */
+export function cleanFilter(floor = -55) {
+  const level = Number.isFinite(Number(floor)) ? Math.min(-25, Math.max(-85, Number(floor))) : -55;
+  const nf = Math.min(-20, Math.max(-80, Math.round(level + 8)));
+  const gate = Math.min(0.05, Math.max(0.0005, 10 ** ((level + 9) / 20)));
+  return `highpass=f=80,afftdn=nr=20:nf=${nf},agate=threshold=${gate.toFixed(5)}:ratio=2:range=0.25:attack=5:release=250:knee=4`;
+}
+
+/** The background level of 16 kHz mono 16-bit samples, in dBFS: the quietest tenth of 50 ms slices. */
+export function floorOfSamples(pcm) {
+  const size = 800;
+  const levels = [];
+  for (let at = 0; at + size * 2 <= pcm.length; at += size * 2) {
+    let energy = 0;
+    for (let i = 0; i < size; i += 1) energy += (pcm.readInt16LE(at + i * 2) / 32768) ** 2;
+    const db = 10 * Math.log10(energy / size + 1e-12);
+    // Digital silence (a muted track, padding) says nothing about the room.
+    if (db > -90) levels.push(db);
+  }
+  if (levels.length < 10) return null;
+  levels.sort((a, b) => a - b);
+  return Math.round(levels[Math.floor(levels.length * 0.1)] * 10) / 10;
+}
+
+const voiceChain = (delay, clean, floor) => `[1:a:0]aresample=48000,${clean ? `${cleanFilter(floor)},` : ''}adelay=${delay}:all=1,loudnorm=I=-16:TP=-1.5:LRA=11,apad[voice]`;
+
 const unit = (value, fallback) => (Number.isFinite(Number(value)) ? Math.min(1, Math.max(0, Number(value))) : fallback);
 
 /**
@@ -52,7 +86,7 @@ const maskSource = (w, h, r) => `color=c=black:s=${w}x${h}:r=30,format=gray,geq=
  * white rim, and laid over the video from `offset` on; its sound is handled as in voiceMergeArgs.
  * The video is re-encoded, since the picture changes.
  */
-export function cameraMergeArgs({ video, take, out, seconds, offset = 0, keepOriginal = false, box, fps = 30 }) {
+export function cameraMergeArgs({ video, take, out, seconds, offset = 0, keepOriginal = false, clean = true, floor, box, fps = 30 }) {
   const delay = Math.max(0, Math.round(offset * 1000));
   const { w, h, x, y, radius, border: b } = box;
   const aspect = (w / h).toFixed(5);
@@ -71,7 +105,7 @@ export function cameraMergeArgs({ video, take, out, seconds, offset = 0, keepOri
     );
   }
   parts.push(`[0:v:0]${b ? '[badge]' : '[inset]'}overlay=${x - b}:${y - b}:eof_action=pass,format=yuv420p[vout]`);
-  const voice = `[1:a:0]aresample=48000,adelay=${delay}:all=1,loudnorm=I=-16:TP=-1.5:LRA=11,apad[voice]`;
+  const voice = voiceChain(delay, clean, floor);
   parts.push(keepOriginal ? `${voice};[0:a:0]aresample=48000,volume=0.18[bed];[voice][bed]amix=inputs=2:duration=first:normalize=0[aout]` : `${voice};[voice]anull[aout]`);
   return [
     '-y', '-loglevel', 'error', '-i', video, '-i', take,
@@ -84,10 +118,12 @@ export function cameraMergeArgs({ video, take, out, seconds, offset = 0, keepOri
 /**
  * The ffmpeg arguments for the merge. `offset` is where in the video the recording began (seconds);
  * `keepOriginal` mixes the video's own sound underneath at a low level instead of dropping it.
+ * `clean` (on unless false) removes background noise from the recording first (see cleanFilter;
+ * `floor` is the recording's measured background level); the video's own sound is never filtered.
  */
-export function voiceMergeArgs({ video, audio, out, seconds, offset = 0, keepOriginal = false }) {
+export function voiceMergeArgs({ video, audio, out, seconds, offset = 0, keepOriginal = false, clean = true, floor }) {
   const delay = Math.max(0, Math.round(offset * 1000));
-  const voice = `[1:a:0]aresample=48000,adelay=${delay}:all=1,loudnorm=I=-16:TP=-1.5:LRA=11,apad[voice]`;
+  const voice = voiceChain(delay, clean, floor);
   const graph = keepOriginal
     ? `${voice};[0:a:0]aresample=48000,volume=0.18[bed];[voice][bed]amix=inputs=2:duration=first:normalize=0[out]`
     : `${voice};[voice]anull[out]`;
@@ -99,7 +135,7 @@ export function voiceMergeArgs({ video, audio, out, seconds, offset = 0, keepOri
   ];
 }
 
-export async function addVoiceToMedia({ id, audio, offset = 0, keepOriginal = false, camera = null }) {
+export async function addVoiceToMedia({ id, audio, offset = 0, keepOriginal = false, clean = true, camera = null }) {
   if (onWorkers()) throw Object.assign(new Error('Adding a voice track needs the Node server with ffmpeg. It is not available on the Cloudflare deploy.'), { status: 501 });
   const record = await getMedia(id);
   if (!record) throw Object.assign(new Error('That video is not in the library.'), { status: 404 });
@@ -133,6 +169,10 @@ export async function addVoiceToMedia({ id, audio, offset = 0, keepOriginal = fa
     const hasSound = Boolean(await probe(video, 'stream=codec_type', 'a'));
     // mp4 cannot copy every codec a webm or mov may hold; those are re-encoded.
     const codec = await probe(video, 'stream=codec_name', 'v:0');
+    // How loud the recording's background is, from a quick decode of up to eight minutes of it.
+    const floor = clean ? await new Promise((resolve) => {
+      execFile('ffmpeg', ['-v', 'error', '-t', '480', '-i', voice, '-vn', '-ac', '1', '-ar', '16000', '-f', 's16le', '-'], { encoding: 'buffer', maxBuffer: 20 * 1024 * 1024, timeout: 120000 }, (err, stdout) => resolve(err ? null : floorOfSamples(stdout)));
+    }) : null;
     let args;
     if (camera) {
       if (!(await probe(voice, 'stream=codec_type', 'v'))) throw Object.assign(new Error('The recording has no camera picture in it.'), { status: 422 });
@@ -140,9 +180,9 @@ export async function addVoiceToMedia({ id, audio, offset = 0, keepOriginal = fa
       if (!(width > 0 && height > 0)) throw Object.assign(new Error('That video could not be read.'), { status: 422 });
       const rate = (await probe(video, 'stream=r_frame_rate', 'v:0')).split('/').map(Number);
       const fps = rate[0] > 0 && rate[1] > 0 ? Math.min(60, Math.max(10, Math.round(rate[0] / rate[1]))) : 30;
-      args = cameraMergeArgs({ video, take: voice, out, seconds, offset: start, keepOriginal: keepOriginal && hasSound, box: cameraBox({ ...camera, width, height }), fps });
+      args = cameraMergeArgs({ video, take: voice, out, seconds, offset: start, keepOriginal: keepOriginal && hasSound, clean, floor: floor ?? undefined, box: cameraBox({ ...camera, width, height }), fps });
     } else {
-      args = voiceMergeArgs({ video, audio: voice, out, seconds, offset: start, keepOriginal: keepOriginal && hasSound });
+      args = voiceMergeArgs({ video, audio: voice, out, seconds, offset: start, keepOriginal: keepOriginal && hasSound, clean, floor: floor ?? undefined });
       if (!/^(h264|hevc|av1|mpeg4)/.test(codec)) args.splice(args.indexOf('copy'), 1, 'libx264', '-pix_fmt', 'yuv420p', '-crf', '18');
     }
     try {
@@ -158,6 +198,8 @@ export async function addVoiceToMedia({ id, audio, offset = 0, keepOriginal = fa
       source: 'voiceover',
       prompt: record.prompt || '',
       script: record.script,
+      // A take is a version of the same video (the dashboard shows them on one card), so it shares the title.
+      title: record.title || '',
     });
   } finally {
     await fs.rm(dir, { recursive: true, force: true });

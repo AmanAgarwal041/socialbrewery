@@ -149,3 +149,69 @@ test('connector exposes studio tools, resources, and prompts', async () => {
     await fs.rm(dir, { recursive: true, force: true });
   }
 });
+
+test('the end card draws the brand mark when the brand has one, and a spinner otherwise', async () => {
+  const { composeHtml, normalizeBrand, normalizeMark } = await import('../src/studio-compose.js');
+  const fs = await import('node:fs/promises');
+  const template = await fs.readFile(new URL('../studio/templates/composition.html', import.meta.url), 'utf8');
+  const brand = JSON.parse(await fs.readFile(new URL('../studio/brands/openlit.json', import.meta.url), 'utf8'));
+  const scenes = [{ headline: 'Try it', effect: 'endcard', duration: 5 }];
+  const withMark = composeHtml(template, { brand: normalizeBrand({}, brand), scenes }).html;
+  assert.match(withMark, /class="mark"/);
+  assert.equal(withMark.match(/class="mark-trace"/g).length, brand.mark.paths.length);
+  assert.doesNotMatch(withMark, /class="loader"/);
+  const plain = composeHtml(template, { brand: normalizeBrand({ mark: null }, brand), scenes }).html;
+  assert.match(plain, /class="loader"/);
+  assert.throws(() => normalizeMark({ viewBox: '0 0 10 10', paths: [{ d: 'M0 0"><script>', color: '#fff' }] }), /plain SVG path data/);
+  assert.throws(() => normalizeMark({ viewBox: '0 0 10', paths: [{ d: 'M0 0Z', color: '#fff' }] }), /viewBox/);
+  assert.throws(() => normalizeMark({ viewBox: '0 0 10 10', paths: [{ d: 'M0 0Z', color: 'red' }] }), /hex/);
+});
+
+test('the writing guide carries the house rules and the vendored humanizer skill', async () => {
+  const { WRITING_DIGEST, WRITING_TOOL, writingGuide } = await import('../src/writing.js');
+  const { MCP_TOOLS } = await import('../src/mcp.js');
+  const guide = writingGuide();
+  assert.ok(guide.startsWith('# Human writing'));
+  assert.ok(guide.includes('# Humanizer: remove AI writing patterns'));
+  assert.ok(guide.includes('### 26. Re-explaining what the reader knows'), 'the whole skill is there');
+  assert.ok(!/^name: humanizer$/m.test(guide), 'the skill frontmatter is left out');
+  assert.ok(MCP_TOOLS.some((tool) => tool.name === WRITING_TOOL.name));
+  // Our own rules never use the dashes they forbid.
+  const { STUDIO_FILES } = await import('../src/studio-pack.js');
+  assert.ok(!/[–—]/.test(STUDIO_FILES['guides/human-writing.md'] + WRITING_DIGEST));
+  assert.ok(STUDIO_FILES['vendor/humanizer/LICENSE'].includes('Copyright (c) 2025 Siqi Chen'));
+  const { DRAFT_SYSTEM } = await import('../src/email.js');
+  assert.ok(DRAFT_SYSTEM.includes('No em dashes or en dashes'));
+});
+
+test('style one-dot turns on the dot look, tones, and a dot grid for counters', () => {
+  const scenes = [{ kicker: 'We track', headline: 'incidents', duration: 3 }, { effect: 'counter', stat: { value: 4 }, headline: 'in eight days', tone: 'dark', duration: 3 }];
+  const out = composeHtml({ style: 'one-dot', scenes }).html;
+  assert.match(out, /<div id="root" class="look-dot"/);
+  assert.match(out, /--tone-bg: #ECECEC/);
+  assert.match(out, /<div class="scene count" id="s1"><div class="grid"><\/div><div class="plate" style="background:#0A0A0A"><div class="stat">/);
+  assert.match(out, /<span class="nb"><span class="w">incidents<\/span><i class="dm"><\/i><\/span>/);
+  assert.match(out, /"look":"dot"/);
+  assert.match(out, /"tone":"dark"/);
+  const plain = composeHtml({ style: 'cinematic', scenes }).html;
+  assert.match(plain, /<div id="root" class=""/);
+  assert.doesNotMatch(plain, /class="dm"|"look"|class="grid"/);
+});
+
+test('style retro-pop gives each scene a color block, bouncing letters, a hollow last word, and fillers', () => {
+  const scenes = [{ kicker: 'The cause', headline: 'Upstream provider', duration: 4 }, { effect: 'counter', stat: { value: 164, suffix: ' hours' }, headline: 'missing', duration: 4 }, { effect: 'endcard', headline: 'Thanks', duration: 4 }];
+  const out = composeHtml({ style: 'retro-pop', scenes }).html;
+  assert.match(out, /<div id="root" class="look-retro"/);
+  assert.match(out, /id="s0" style="--rbg:#F4E9D2;--rink:#1B1A17;--rpop:#E4572E;--fit:1\.000;--fitw:1\.000"/);
+  assert.match(out, /<span class="w"><span class="ch">U<\/span>/);
+  assert.match(out, /<span class="w ol"><span class="ch">p<\/span>/);
+  assert.match(out, /<div class="burst" style="right:6%;top:8%">.*<b>01<\/b>/);
+  assert.match(out, /<div class="ticker"><div class="tk">[^<]+<i><\/i>The cause<i><\/i>/);
+  assert.match(out, /id="s1" style="--rbg:#1F4D3A/);
+  assert.match(out, /<div class="rays"><\/div>/);
+  assert.match(out, /<span class="sfx"> hours<\/span>/);
+  assert.match(out, /class="scene end" id="s2" style="--rbg:#1B1A17/);
+  assert.match(out, /"look":"retro"/);
+  assert.doesNotMatch(out, /"tones"|class="dm"/);
+  assert.doesNotMatch(composeHtml({ scenes }).html, /class="ch"|class="ticker"|class="burst"|"look"/);
+});

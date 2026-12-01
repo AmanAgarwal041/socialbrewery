@@ -52,6 +52,10 @@ Compositions are HTML + GSAP, so rendering needs only Chrome. There are three fr
 
 Motion styles for these effects: `kinetic-typography` (kinetic, split, counter, wipe) and `soft-pop` (pop, a clay-like squash-in on warm colors).
 
+Motion style `one-dot` is different: passing it as the project's `style` (or `style` on the extension's `make_motion_video`) changes the whole look. Scenes sit on flat paper or black (`tone: light | dark` per scene), type is plain and set left, and a single dot in the brand accent travels from scene to scene and rests where each headline's full stop would be. `counter` scenes count up over a dot grid.
+
+Motion style `retro-pop` is the second look: each scene is a flat color block (cream, forest, mustard, plum, tomato, teal in turn), headlines are set in Bungee (SIL OFL 1.1, `studio/fonts/Bungee.ttf`) with a hard offset shadow and a hollow last word, letters bounce in, and every scene gets filler pieces on its own (a numbered starburst, a halftone patch, bouncing shapes, a ticker band). `counter` scenes count up over turning rays.
+
 Motion style `rive` (`studio://motion/rive.md`, with Rive's own skill at `studio://vendor/rive/SKILL.md`): the agent builds vector
 graphics as a Rive file with the Rive CLI, renders stills or a frame sequence headless (`--screenshot`, `--advance`), and
 places them in scenes. It asks before installing the CLI, and it needs a computer or Node server (not Workers, not the extension).
