@@ -9,7 +9,7 @@ make launch videos, product Shorts and promos in a consistent, brand-configurabl
 - `templates/` HyperFrames compositions (HTML + GSAP) with `{{placeholders}}` filled from a brand kit.
 - `brands/` brand kits (JSON). `default.json` is neutral; `openlit.json` is a worked example.
 - `fonts/` bundled fonts (SIL Open Font License 1.1, see `fonts/OFL-*.txt`).
-- `vendor/` third-party MIT skills (brag, cinetic), vendored with attribution. See `LICENSES.md`.
+- `vendor/` third-party MIT skills (brag, cinetic, rive), vendored with attribution. See `LICENSES.md`.
 
 Edit the Markdown here, then run `node scripts/build-studio-pack.mjs` to regenerate `src/studio-pack.js`
 (the server reads the pack from that module so it also works on Cloudflare Workers).

@@ -91,7 +91,8 @@ export type Step =
   | { kind: 'action'; text: string; at: number; error?: boolean }
   | { kind: 'approval'; text: string; at: number; approved: boolean }
 
-export type PostRecord = { network: string; url: string; title: string; at: number }
+/** `mediaId` is the library video the post was made from, when the run started from one. */
+export type PostRecord = { network: string; url: string; title: string; at: number; mediaId?: string }
 
 export type Run = {
   id: string
@@ -207,7 +208,7 @@ export async function removeLeads(keys: string[]) {
 
 // ---------- media ----------
 
-export type MediaFile = { id: string; name: string; mime: string; size: number; source: 'upload' | 'grok' | 'render'; createdAt: number }
+export type MediaFile = { id: string; name: string; mime: string; size: number; source: 'upload' | 'grok' | 'render'; createdAt: number; /** Its id in the Socialbrewery library, when it was downloaded from there. */ libraryId?: string }
 
 function db(): Promise<IDBDatabase> {
   return new Promise((resolve, reject) => {
@@ -227,8 +228,8 @@ async function tx<T>(mode: IDBTransactionMode, fn: (store: IDBObjectStore) => ID
   })
 }
 
-export async function addFile(blob: Blob, name: string, source: MediaFile['source']): Promise<MediaFile> {
-  const meta: MediaFile = { id: crypto.randomUUID(), name, mime: blob.type || 'application/octet-stream', size: blob.size, source, createdAt: Date.now() }
+export async function addFile(blob: Blob, name: string, source: MediaFile['source'], libraryId?: string): Promise<MediaFile> {
+  const meta: MediaFile = { id: crypto.randomUUID(), name, mime: blob.type || 'application/octet-stream', size: blob.size, source, createdAt: Date.now(), ...(libraryId ? { libraryId } : {}) }
   await tx('readwrite', (s) => s.put({ ...meta, blob }))
   return meta
 }

@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useSearchParams } from 'react-router-dom'
 import { CircleAlert, CircleCheck, Clapperboard, ExternalLink, Library, Loader2, RotateCcw, Send, Upload, X } from 'lucide-react'
 import { toast } from 'sonner'
 import { PageHeader } from '@/components/common'
@@ -26,7 +26,7 @@ const TARGETS: VideoTarget[] = ['youtube', 'instagram', 'linkedin', 'x', 'slack'
 const LIMITS: Record<VideoTarget, number> = { youtube: 5000, instagram: 2200, linkedin: 3000, x: 280, slack: 4000 }
 const TEXT_LABEL: Record<VideoTarget, string> = { youtube: 'Description', instagram: 'Caption', linkedin: 'Post text', x: 'Post text', slack: 'Message' }
 
-type LibraryItem = { id: string; name: string; mime: string; bytes: number; createdAt: string; source?: string }
+type LibraryItem = { id: string; name: string; mime: string; bytes: number; createdAt: string; source?: string; title?: string }
 type Status = { state: 'waiting' | 'posting' | 'done' | 'error'; url?: string; error?: string; warning?: string }
 
 // X counts every link as 23 characters regardless of its real length.
@@ -83,6 +83,21 @@ export function PublishPage() {
       .then(({ media }) => setLibrary(media))
       .catch(() => setLibrary([]))
   }, [])
+
+  // Arriving from the Videos page with ?media=<id>: start with that library video picked.
+  const [params] = useSearchParams()
+  const wanted = params.get('media')
+  const preselected = useRef(false)
+  useEffect(() => {
+    if (preselected.current || !wanted || !library) return
+    preselected.current = true
+    const item = library.find((entry) => entry.id === wanted)
+    if (item) {
+      setPicked(item)
+      if (item.title) setTitle((current) => current || item.title || '')
+      setUploaded({ id: item.id, name: item.name })
+    }
+  }, [wanted, library])
 
   const wantsSlack = selected.has('slack') && states.slack.connected
   useEffect(() => {

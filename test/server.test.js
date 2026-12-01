@@ -339,6 +339,21 @@ test('Clerk sessions, organisation roles, and the connector scope every request'
     assert.deepEqual(Buffer.from(await served.arrayBuffer()), clip);
     assert.equal((await fetch(`${base}/public/media/${org.id}/00000000-0000-0000-0000-000000000000?exp=9999999999&sig=x`)).status, 403);
 
+    // A video's script and post links are open to members; deleting needs an admin and stays in the organisation.
+    const spare = await fetch(`${base}/api/media`, as(memberToken, { method: 'POST', headers: { 'Content-Type': 'video/mp4', 'X-Filename': 'spare-9x16.mp4' }, body: clip })).then((res) => res.json());
+    const mediaPatch = await fetch(`${base}/api/media/${spare.media.id}`, as(memberToken, { method: 'PATCH', body: JSON.stringify({ script: [{ start: 1, end: 3, text: 'Read me' }], postIds: ['post-1'], name: 'renamed.mp4' }) }));
+    assert.equal(mediaPatch.status, 200);
+    const patchedMedia = (await mediaPatch.json()).media;
+    assert.deepEqual(patchedMedia.script, [{ start: 1, end: 3, text: 'Read me' }]);
+    assert.deepEqual(patchedMedia.postIds, ['post-1']);
+    assert.equal(patchedMedia.name, 'spare-9x16.mp4');
+    assert.equal((await fetch(`${base}/api/media/${spare.media.id}/voice`, as(memberToken, { method: 'POST', headers: { 'Content-Type': 'text/plain' }, body: 'x' }))).status, 400);
+    assert.equal((await fetch(`${base}/api/media/${spare.media.id}`, as(memberToken, { method: 'DELETE' }))).status, 403);
+    assert.equal((await fetch(`${base}/api/media/${spare.media.id}`, as(sessionToken({ sub: 'user_ada', o: { id: 'org_other', rol: 'admin' }, azp: base }), { method: 'DELETE' }))).status, 404);
+    assert.equal((await fetch(`${base}/api/media/${spare.media.id}`, as(adminToken, { method: 'DELETE' }))).status, 200);
+    assert.equal((await fetch(`${base}/api/media/${spare.media.id}`, as(memberToken))).status, 404);
+    assert.equal((await fetch(`${base}/api/media/${libraryClip.id}`, as(memberToken))).status, 200);
+
     const hook = `${base}/webhooks/instagram/${org.id}`;
     const challenge = await fetch(`${hook}?hub.mode=subscribe&hub.challenge=1158201444&hub.verify_token=${verifyToken}`);
     assert.equal(challenge.status, 200);

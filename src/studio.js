@@ -151,7 +151,7 @@ async function saveProject(current, patch) {
   if (next.voiceoverId) await getVoiceover(next.voiceoverId);
   const builds = {};
   for (const format of formats) {
-    builds[format] = composeHtml({ format, brand, scenes: next.scenes, cta: next.cta, question: next.question, audio: next.voiceoverId ? 'assets/voiceover.mp3' : '' });
+    builds[format] = composeHtml({ format, brand, scenes: next.scenes, cta: next.cta, question: next.question, style: next.style, audio: next.voiceoverId ? 'assets/voiceover.mp3' : '' });
   }
   next.formats = formats;
   next.updatedAt = new Date().toISOString();
@@ -364,7 +364,7 @@ async function doRender(tools, project, fmt, quality, master, job, orgDir) {
   try {
     await tools.fs.mkdir(path.join(dir, 'fonts'));
     await tools.fs.mkdir(path.join(dir, 'assets'));
-    for (const font of ['Inter.ttf', 'GeistMono.ttf']) {
+    for (const font of ['Inter.ttf', 'GeistMono.ttf', 'Bungee.ttf']) {
       await tools.fs.copyFile(path.join(root, 'studio', 'fonts', font), path.join(dir, 'fonts', font)).catch(() => {});
     }
     const html = project.html[fmt];

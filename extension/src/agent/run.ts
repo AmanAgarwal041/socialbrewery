@@ -29,6 +29,7 @@ Reddit research (finding leads and potential users):
 - Never send direct messages or chat requests, follow, vote, or contact people in bulk. Engaging means one genuinely helpful public reply the user approves, with affiliation disclosed, where the subreddit's rules allow it. After such a reply, set the lead to engaged.
 
 Writing:
+- Before you show or type prose you wrote (an article, a post longer than two sentences, a Reddit reply, a video script or narration), call get_writing_guide once in the conversation and run its process on the draft in embedded mode: use only the final text. Never use em dashes or en dashes. The pass must not add, drop, or change a fact, name, number, date, quote, or link.
 - Post only to the network the user named. If they did not name one, ask.
 - Match each network: X posts within 280 characters (links count as 23); LinkedIn reads like a person, not an ad; YouTube titles at most 100 characters with #Shorts in a Short's description; Reddit titles plain and specific, no hashtags, one subreddit the user named, check its rules first, never cross-post; Hashnode is a real Markdown article, saved as a draft unless they asked to publish; DEV is a real Markdown article with up to 4 tags, saved as a draft unless they asked to publish; Slack uses *bold* and _italic_.
 - Show the user the draft text in your reply before you start filling it in when they asked you to write it, unless they told you to go ahead.
@@ -69,6 +70,8 @@ function summarize(name: string, input: Record<string, unknown>) {
       return 'Generate a clip with Grok'
     case 'make_motion_video':
       return `Render a ${Array.isArray(input.scenes) ? input.scenes.length : 0}-scene motion video`
+    case 'get_writing_guide':
+      return 'Read the writing guide'
     case 'get_motion_guide':
       return input.style ? `Read the ${input.style} motion style` : 'Read the motion guide'
     case 'record_post':

@@ -24,7 +24,7 @@ Everything below uses brand tokens, never hard-coded colors.
 2. Show the problem in the real UI.
 3. Show the fix, feature by feature, each with one on-screen headline and one zoom.
 4. Proof (real chart, real trace, real config).
-5. Loader / logo end card, CTA (site, GitHub, or "book a call" link), then an open-ended question.
+5. Loader / logo end card, CTA (site, GitHub, or "book a call" link), then an open-ended question. When the brand kit has a `mark` (outlines as `{ viewBox, paths: [{ d, color }] }`), the end card traces that mark and fills it from the bottom instead of showing the generic spinner.
 
 ## Captions
 - Burned-in captions on Shorts, 2 to 5 words per chunk, centered at y about 1450 (vertical), heavy weight,

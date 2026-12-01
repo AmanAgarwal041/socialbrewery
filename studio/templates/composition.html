@@ -35,20 +35,93 @@ html, body { width: {{W}}px; height: {{H}}px; overflow: hidden; background: var(
 .loader b { position: absolute; inset: 0; border-radius: 50%; border: calc(var(--u) * .8) solid transparent; border-top-color: var(--accent); }
 .loader b:nth-child(2) { inset: 18%; border-top-color: var(--button); }
 .loader b:nth-child(3) { inset: 36%; border-top-color: var(--ink); }
+.mark { height: calc(var(--u) * 15); position: relative; flex-shrink: 0; }
+.loader { flex-shrink: 0; }
+/* A wide end card has little height to spare: a smaller mark and tighter spacing keep everything in frame. */
+@media (min-aspect-ratio: 1/1) { .scene.end { gap: calc(var(--u) * 1.8); padding: calc(var(--u) * 3); } .scene.end .mark, .scene.end .loader { height: calc(var(--u) * 9); } .scene.end .loader { width: calc(var(--u) * 9); } }
+.mark svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.mark-ghost { stroke: var(--muted); opacity: .45; }
+.mark-trace { stroke-dasharray: 1; stroke-dashoffset: 1; }
+.mark-fill { clip-path: inset(100% 0% 0% 0%); }
 .question { font-weight: 800; font-size: calc(var(--u) * 4.4); text-align: center; max-width: 88%; }
 .url { font-family: var(--mono), monospace; font-size: calc(var(--u) * 2.2); color: var(--muted); }
 #line { position: absolute; left: 0; top: 50%; height: 6px; width: 100%; background: var(--accent); transform: scaleX(0); transform-origin: left; }
-.stat { font-weight: 900; font-size: calc(var(--u) * var(--hsize) * 1.9); line-height: 1; letter-spacing: -0.04em; color: var(--accent); font-variant-numeric: tabular-nums; position: relative; z-index: 2; }
+.stat { text-align: center; font-weight: 900; font-size: calc(var(--u) * var(--hsize) * 1.9); line-height: 1; letter-spacing: -0.04em; color: var(--accent); font-variant-numeric: tabular-nums; position: relative; z-index: 2; }
 .wipe { position: absolute; inset: 0; background: var(--accent); transform-origin: right; z-index: 3; pointer-events: none; }
 .caption { position: absolute; left: 0; right: 0; top: auto; bottom: var(--capy); padding: 0 calc(var(--u) * 4); text-align: center; font-weight: 850; font-size: calc(var(--u) * 3.6); text-shadow: 0 4px 18px rgba(0,0,0,.8); }
+/* Look "one-dot" (style one-dot): flat paper or black, plain type set left, and a single accent dot that
+   travels from scene to scene and rests where the headline's full stop would be. */
+#dot, #ring, #hx, #hy { display: none; }
+.look-dot #bg { background-color: var(--tone-bg); }
+.look-dot #bg::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(0,0,0,.16), rgba(0,0,0,0) 24%, rgba(0,0,0,0) 70%, rgba(0,0,0,.2)); }
+.look-dot #stage { color: var(--tone-ink); }
+.look-dot .scene { align-items: flex-start; gap: calc(var(--u) * 1.6); padding: calc(var(--u) * 6) calc(var(--u) * 5.5); }
+.look-dot .kicker { font-family: var(--sans), sans-serif; font-weight: 600; font-size: calc(var(--u) * 3.8); letter-spacing: -0.01em; text-transform: none; color: inherit; opacity: .55; }
+.look-dot .headline { text-align: left; font-weight: 800; font-size: calc(var(--u) * var(--hsize) * 1.3); letter-spacing: -0.045em; line-height: .98; max-width: 100%; }
+.look-dot .scene.count .headline, .look-dot .scene.end .headline { font-size: calc(var(--u) * var(--hsize) * .85); }
+.look-dot .nb { display: inline-block; white-space: nowrap; }
+.look-dot .headline .hl, .look-dot .stat, .look-dot .question, .look-dot .url { color: inherit; }
+.look-dot .sub { text-align: left; font-size: calc(var(--u) * 3.3); line-height: 1.25; color: inherit; opacity: .6; max-width: 92%; margin-top: calc(var(--u) * 1.2); }
+.look-dot .dm { display: inline-block; width: .19em; height: .19em; margin-left: .05em; }
+.look-dot .shot { border-radius: calc(var(--u) * .6); box-shadow: 0 0 0 2px color-mix(in srgb, currentColor 14%, transparent); margin-top: calc(var(--u) * 2); }
+.look-dot .scene.count, .look-dot .scene.end { align-items: center; }
+.look-dot .scene.count .headline, .look-dot .scene.count .sub, .look-dot .scene.end .headline { text-align: center; }
+.look-dot .plate { position: relative; z-index: 2; display: flex; flex-direction: column; align-items: center; gap: calc(var(--u) * 1.6); padding: calc(var(--u) * 3.5) calc(var(--u) * 3); max-width: 90%; }
+.look-dot .plate .kicker, .look-dot .plate .sub { text-align: center; }
+.look-dot .plate .sub { font-size: calc(var(--u) * 2.9); max-width: 100%; }
+@media (min-aspect-ratio: 1/1) { .look-dot .scene { padding-left: calc(var(--u) * 9); padding-right: calc(var(--u) * 9); } .look-dot .scene:not(.count):not(.end) .headline { font-size: calc(var(--u) * var(--hsize) * 1.9); } .look-dot .kicker { font-size: calc(var(--u) * 4.2); } .look-dot .sub { font-size: calc(var(--u) * 3.6); max-width: 82%; } .look-dot .plate .sub { font-size: calc(var(--u) * 3.2); max-width: 100%; } }
+.look-dot .grid { position: absolute; inset: 0; z-index: 0; background-image: radial-gradient(circle, currentColor 30%, transparent 33%); background-position: center; background-size: calc(var(--u) * 24) calc(var(--u) * 24); }
+.look-dot #dot, .look-dot #ring { display: block; position: absolute; left: 0; top: 0; width: 100px; height: 100px; margin: -50px 0 0 -50px; border-radius: 50%; z-index: 5; opacity: 0; }
+.look-dot #dot { background: var(--accent); }
+.look-dot #ring { border: 3px solid var(--accent); }
+.look-dot #hx, .look-dot #hy { display: block; position: absolute; left: 0; top: 0; background: var(--accent); opacity: 0; z-index: 4; }
+.look-dot #hx { width: 100%; height: 2px; }
+.look-dot #hy { height: 100%; width: 2px; }
+/* Look "retro-pop" (style retro-pop): flat color blocks that change every scene, sign lettering with a hard
+   offset shadow and one hollow word, letters that bounce in, and filler pieces (rays, a starburst, shapes, a ticker). */
+@font-face { font-family: "Bungee"; src: url("fonts/Bungee.ttf") format("truetype"); font-weight: 400; font-display: block; }
+.look-retro #bg { background-color: var(--tone-bg); }
+.look-retro .scene { background: var(--rbg); color: var(--rink); overflow: hidden; gap: calc(var(--u) * 2.6); padding: calc(var(--u) * 6) calc(var(--u) * 4); }
+.look-retro .kicker { font-weight: 700; font-size: calc(var(--u) * 2.7); letter-spacing: .08em; color: var(--rbg); background: var(--rink); padding: calc(var(--u) * .9) calc(var(--u) * 1.8); border-radius: calc(var(--u) * .5); transform: rotate(-3deg); box-shadow: calc(var(--u) * .4) calc(var(--u) * .4) 0 var(--rpop); text-align: center; max-width: 86%; }
+.look-retro .headline { font-family: "Bungee", var(--sans), sans-serif; font-weight: 400; font-size: calc(var(--u) * var(--hsize) * 1.24 * var(--fit, 1)); line-height: 1.06; letter-spacing: 0; text-transform: uppercase; color: var(--rink); text-shadow: .055em .055em 0 var(--rpop); max-width: 100%; }
+.look-retro .headline .w { white-space: nowrap; }
+.look-retro .headline .ch { display: inline-block; }
+.look-retro .headline .ol { color: transparent; -webkit-text-stroke: .04em var(--rink); text-shadow: none; }
+.look-retro .headline .hl { color: var(--rpop); text-shadow: .055em .055em 0 var(--rink); }
+.look-retro .stat { font-family: "Bungee", var(--sans), sans-serif; font-weight: 400; font-size: calc(var(--u) * var(--hsize) * 2.3); letter-spacing: 0; color: var(--rpop); text-shadow: .05em .05em 0 var(--rink); }
+.look-retro .stat .sfx { display: block; font-size: .3em; color: var(--rink); text-shadow: none; text-transform: uppercase; margin-top: .15em; }
+.look-retro .scene:has(.stat) .headline { font-size: calc(var(--u) * var(--hsize) * .6); text-shadow: none; }
+.look-retro .scene:has(.stat) .kicker { order: -1; }
+.look-retro .scene:has(.stat) .headline .ol, .look-retro .scene.end .headline .ol { color: inherit; -webkit-text-stroke: 0; text-shadow: inherit; }
+.look-retro .sub { font-weight: 650; font-size: calc(var(--u) * 3.5); line-height: 1.3; color: var(--rink); max-width: 78%; }
+.look-retro .scene.end .headline { font-size: calc(var(--u) * var(--hsize) * .5); text-shadow: .07em .07em 0 var(--rpop); }
+.look-retro .question { font-family: "Bungee", var(--sans), sans-serif; font-weight: 400; font-size: calc(var(--u) * 3.4); text-transform: uppercase; color: var(--rpop); }
+.look-retro .url { color: var(--rink); opacity: .75; }
+.look-retro .btn { border-radius: calc(var(--u) * .8); box-shadow: calc(var(--u) * .45) calc(var(--u) * .45) 0 var(--rpop); }
+.look-retro .shot { border-radius: calc(var(--u) * .8); box-shadow: calc(var(--u) * .7) calc(var(--u) * .7) 0 var(--rpop); border: calc(var(--u) * .25) solid var(--rink); }
+.look-retro .mark, .look-retro .loader, .look-retro .btn, .look-retro .url, .look-retro .question, .look-retro .stat, .look-retro .shot { position: relative; z-index: 2; }
+.look-retro .rays { position: absolute; left: 50%; top: 50%; width: 260vmax; height: 260vmax; margin: -130vmax 0 0 -130vmax; z-index: 0; background: repeating-conic-gradient(from 0deg, color-mix(in srgb, var(--rink) 9%, transparent) 0 9deg, transparent 9deg 18deg); }
+.look-retro .burst { position: absolute; width: calc(var(--u) * 10); height: calc(var(--u) * 10); z-index: 1; display: flex; align-items: center; justify-content: center; }
+.look-retro .burst svg { position: absolute; inset: 0; width: 100%; height: 100%; fill: var(--rpop); overflow: visible; }
+.look-retro .burst b { position: relative; font-family: "Bungee", var(--sans), sans-serif; font-weight: 400; font-size: calc(var(--u) * 2.6); color: var(--rbg); }
+.look-retro .fz { position: absolute; z-index: 1; display: block; }
+.look-retro .f-a { width: calc(var(--u) * 3.2); height: calc(var(--u) * 3.2); border-radius: 50%; background: var(--rpop); }
+.look-retro .f-b { width: calc(var(--u) * 4.4); height: calc(var(--u) * 4.4); border-radius: 50%; border: calc(var(--u) * .75) solid var(--rink); }
+.look-retro .f-c { width: calc(var(--u) * 4); height: calc(var(--u) * 4); background: linear-gradient(var(--rpop), var(--rpop)) center / 100% 28% no-repeat, linear-gradient(var(--rpop), var(--rpop)) center / 28% 100% no-repeat; }
+.look-retro .f-d { width: calc(var(--u) * 20); height: calc(var(--u) * 20); z-index: 0; opacity: .4; background: radial-gradient(circle, var(--rink) 27%, transparent 30%) 0 0 / calc(var(--u) * 1.5) calc(var(--u) * 1.5); -webkit-mask-image: radial-gradient(circle, #000 15%, transparent 68%); mask-image: radial-gradient(circle, #000 15%, transparent 68%); }
+.look-retro .ticker { position: absolute; left: -6%; width: 112%; bottom: calc(var(--u) * 11); z-index: 1; background: var(--rink); color: var(--rbg); padding: calc(var(--u) * .9) 0; overflow: hidden; white-space: nowrap; transform: rotate(-2deg); }
+.look-retro .tk { display: inline-block; font-family: var(--mono), monospace; font-weight: 700; font-size: calc(var(--u) * 2); letter-spacing: .12em; text-transform: uppercase; }
+.look-retro .tk i { display: inline-block; width: .65em; height: .65em; margin: 0 1.3em; background: var(--rpop); transform: rotate(45deg); }
+@media (min-aspect-ratio: 1/1) { .look-retro .scene { padding: calc(var(--u) * 4) calc(var(--u) * 9) calc(var(--u) * 8); gap: calc(var(--u) * 1.6); } .look-retro .scene:not(.end):not(:has(.stat)) .headline { font-size: calc(var(--u) * var(--hsize) * 1.5 * var(--fitw, 1)); } .look-retro .stat { font-size: calc(var(--u) * var(--hsize) * 2.1); } .look-retro .kicker { font-size: calc(var(--u) * 2.5); } .look-retro .sub { font-size: calc(var(--u) * 3.2); max-width: 74%; } .look-retro .ticker { bottom: calc(var(--u) * 2.4); } .look-retro .scene.end { padding: calc(var(--u) * 3); gap: calc(var(--u) * 1.6); } }
 </style>
 </head>
 <body>
-<div id="root" data-composition-id="main" data-start="0" data-duration="{{DURATION}}" data-fps="30" data-width="{{W}}" data-height="{{H}}">
+<div id="root" class="{{ROOT_CLASS}}" data-composition-id="main" data-start="0" data-duration="{{DURATION}}" data-fps="30" data-width="{{W}}" data-height="{{H}}">
   <div id="bg" class="clip" data-start="0" data-duration="{{DURATION}}" data-track-index="0"></div>
   <div id="stage" class="clip" data-start="0" data-duration="{{DURATION}}" data-track-index="1">
 {{SCENES_HTML}}
     <div id="line"></div>
+    <div id="hx"></div><div id="hy"></div><div id="ring"></div><div id="dot"></div>
   </div>
 {{AUDIO}}
 </div>
@@ -58,6 +131,20 @@ html, body { width: {{W}}px; height: {{H}}px; overflow: hidden; background: var(
   var spec = JSON.parse(document.getElementById('spec').textContent);
   var tl = gsap.timeline({ paused: true });
   var t = 0;
+  var dotLook = spec.look === 'dot';
+  var retro = spec.look === 'retro';
+  var stage = document.getElementById('stage');
+  // Where the dot rests in scene i: the full-stop placeholder after its headline. Read from layout offsets
+  // (not transforms) when the tween first runs, so the fonts are in and entrance animations do not move it.
+  function rest(i) {
+    var el = document.getElementById('s' + i);
+    var m = el && el.querySelector('.dm');
+    if (!m) return { x: stage.offsetWidth / 2, y: stage.offsetHeight / 2, size: stage.offsetWidth * 0.04 };
+    var x = m.offsetWidth / 2, y = m.offsetHeight / 2, n = m;
+    while (n && n !== stage) { x += n.offsetLeft; y += n.offsetTop; n = n.offsetParent; }
+    return { x: x, y: y, size: m.offsetWidth };
+  }
+  function prop(i, key) { return function () { var r = rest(i); return key === 'scale' ? r.size / 100 : r[key]; }; }
   spec.scenes.forEach(function (s, i) {
     var el = document.getElementById('s' + i);
     var shot = el.querySelector('.shot');
@@ -65,6 +152,56 @@ html, body { width: {{W}}px; height: {{H}}px; overflow: hidden; background: var(
     var d = s.duration;
     var fx = s.effect || 'focus';
     tl.set(el, { opacity: 1 }, t);
+    if (dotLook) {
+      var from = i > 0 ? i - 1 : i;
+      var go = i > 0 ? 0.7 : 0.5;
+      var land = t + 0.25 + go;
+      if (i === 0) {
+        tl.fromTo('#dot', { x: prop(0, 'x'), y: prop(0, 'y'), scale: 0, opacity: 1 }, { x: prop(0, 'x'), y: prop(0, 'y'), scale: prop(0, 'scale'), opacity: 1, duration: go, ease: 'back.out(2.4)', immediateRender: false }, t + 0.25);
+      } else {
+        // One move per scene: across on a slow ease, down on a quicker one, so the path bends.
+        tl.fromTo('#dot', { x: prop(from, 'x'), scale: prop(from, 'scale') }, { x: prop(i, 'x'), scale: prop(i, 'scale'), duration: go, ease: 'power3.inOut', immediateRender: false }, t + 0.25);
+        tl.fromTo('#dot', { y: prop(from, 'y') }, { y: prop(i, 'y'), duration: go, ease: 'back.inOut(1.6)', immediateRender: false }, t + 0.25);
+        tl.fromTo('#hx', { y: prop(from, 'y'), opacity: 0 }, { y: prop(i, 'y'), opacity: 0.5, duration: go, ease: 'back.inOut(1.6)', immediateRender: false }, t + 0.25);
+        tl.fromTo('#hy', { x: prop(from, 'x'), opacity: 0 }, { x: prop(i, 'x'), opacity: 0.5, duration: go, ease: 'power3.inOut', immediateRender: false }, t + 0.25);
+        tl.to('#hx, #hy', { opacity: 0, duration: 0.5, ease: 'power2.out' }, land + 0.15);
+      }
+      tl.fromTo('#ring', { x: prop(i, 'x'), y: prop(i, 'y'), scale: prop(i, 'scale'), opacity: 0.55 }, { x: prop(i, 'x'), y: prop(i, 'y'), scale: function () { return (rest(i).size / 100) * 7; }, opacity: 0, duration: 0.9, ease: 'power2.out', immediateRender: false }, land - 0.05);
+      var tone = spec.tones[s.tone] || spec.tones.light;
+      var before = i > 0 ? (spec.tones[spec.scenes[i - 1].tone] || spec.tones.light) : tone;
+      if (before !== tone) {
+        tl.fromTo('#bg', { backgroundColor: before.bg }, { backgroundColor: tone.bg, duration: 0.3, ease: 'power2.inOut', immediateRender: false }, t);
+        tl.fromTo(stage, { color: before.ink }, { color: tone.ink, duration: 0.3, ease: 'power2.inOut', immediateRender: false }, t);
+      }
+      var grid = el.querySelector('.grid');
+      if (grid) {
+        var u = 20;
+        tl.fromTo(grid, { opacity: 0 }, { opacity: 0.9, duration: 0.4, ease: 'power2.out' }, t);
+        tl.fromTo(grid, { backgroundSize: (u * 24) + 'px ' + (u * 24) + 'px' }, { backgroundSize: (u * 2.2) + 'px ' + (u * 2.2) + 'px', duration: Math.min(2.6, d * 0.7), ease: 'power3.inOut' }, t + 0.15);
+      }
+    }
+    if (retro) {
+      // Retro pop: the next color block slides over the last one, then the filler pieces start moving.
+      if (i > 0) tl.fromTo(el, i % 2 ? { yPercent: 100 } : { xPercent: 100 }, { yPercent: 0, xPercent: 0, duration: 0.55, ease: 'power4.out' }, t);
+      var rays = el.querySelector('.rays'); if (rays) tl.fromTo(rays, { rotation: 0 }, { rotation: 36, duration: d, ease: 'none' }, t);
+      var burst = el.querySelector('.burst');
+      if (burst) {
+        tl.from(burst, { scale: 0, rotation: -90, duration: 0.6, ease: 'back.out(2)' }, t + 0.4);
+        tl.fromTo(burst.querySelector('svg'), { rotation: 0 }, { rotation: 22 * d, duration: d, ease: 'none' }, t);
+      }
+      Array.prototype.forEach.call(el.querySelectorAll('.fz'), function (sh, j) {
+        if (j === 0) { tl.fromTo(sh, { x: 0, y: 0 }, { x: i % 2 ? -60 : 60, y: 40, duration: d, ease: 'none' }, t); return; }
+        // A ball bounce: fast off the ground, slow at the top, and back. An odd repeat count ends it on the ground.
+        var hop = 0.42 + j * 0.07, n = Math.max(1, Math.floor((d - 1.2) / hop)); if (n % 2 === 0) n -= 1;
+        tl.from(sh, { scale: 0, duration: 0.4, ease: 'back.out(3)' }, t + 0.3 + j * 0.12);
+        tl.to(sh, { y: -(50 + j * 28), rotation: j === 3 ? 90 : 0, duration: hop, ease: 'power2.out', yoyo: true, repeat: Math.max(1, n) }, t + 0.8 + j * 0.1);
+      });
+      var band = el.querySelector('.ticker');
+      if (band) {
+        tl.from(band, { yPercent: 400, duration: 0.5, ease: 'back.out(1.4)' }, t + 0.2);
+        tl.fromTo(band.querySelector('.tk'), { xPercent: i % 2 ? -22 : 0 }, { xPercent: i % 2 ? 0 : -22, duration: d, ease: 'none' }, t);
+      }
+    }
     if (fx === 'zoom-through' && i > 0) tl.from(el, { scale: 1.08, duration: 0.5, ease: 'power3.out' }, t);
     else if (fx === 'rack') tl.from(el, { filter: 'blur(14px)', scale: 0.96, duration: 0.75, ease: 'power2.inOut' }, t);
     var slats = el.querySelectorAll('.slats i');
@@ -72,10 +209,21 @@ html, body { width: {{W}}px; height: {{H}}px; overflow: hidden; background: var(
     var wipe = el.querySelector('.wipe');
     if (wipe) tl.fromTo(wipe, { scaleX: 1 }, { scaleX: 0, duration: 0.6, ease: 'power4.inOut' }, t);
     var lead = el.querySelectorAll('.kicker, .stat, .headline, .sub, .shot, .btn');
-    if (fx === 'pop') {
-      // Soft, clay-like entrance: each block squashes in and settles.
-      tl.from(lead, { scale: 0, duration: 0.7, stagger: 0.12, ease: 'elastic.out(1, 0.55)' }, t + 0.05);
-      tl.from(lead, { scaleY: 0.7, scaleX: 1.25, duration: 0.45, stagger: 0.12, ease: 'power2.out' }, t + 0.05);
+    if (dotLook && words.length) {
+      // One-dot type: each word rises out of a blur, calmly, then the dot arrives as its full stop.
+      tl.from(words, { y: 50, opacity: 0, filter: 'blur(14px)', duration: 0.5, stagger: Math.min(0.09, 0.5 / words.length), ease: 'power3.out' }, t + 0.1);
+      var kick = el.querySelector('.kicker'); if (kick) tl.from(kick, { opacity: 0, x: -24, duration: 0.4, ease: 'power3.out' }, t + 0.05);
+    } else if (retro) {
+      // Retro type: letters drop in and bounce, then a small wave runs through them while the scene holds.
+      var chars = el.querySelectorAll('.headline .ch');
+      var gap = Math.min(0.04, 0.7 / Math.max(1, chars.length));
+      if (chars.length) tl.from(chars, { y: -280, opacity: 0, rotation: function (k) { return k % 2 ? 14 : -14; }, duration: 0.75, stagger: gap, ease: 'bounce.out' }, t + 0.25);
+      for (var at = t + 2.2; chars.length && at < t + d - 1; at += 1.9) tl.to(chars, { y: -20, duration: 0.2, stagger: gap, ease: 'sine.out', yoyo: true, repeat: 1 }, at);
+      var tag = el.querySelector('.kicker'); if (tag) tl.from(tag, { scale: 0, rotation: -24, duration: 0.5, ease: 'back.out(2.2)' }, t + 0.12);
+    } else if (fx === 'pop') {
+      // Soft, clay-like entrance: each block pops in from below and settles. One tween only: a second
+      // from() on the same scale would record the first one's start (0) as its end and hide the block.
+      tl.from(lead, { scale: 0, y: 50, duration: 0.7, stagger: 0.12, ease: 'elastic.out(1, 0.55)' }, t + 0.05);
     } else if (fx === 'kinetic' && words.length) {
       // Kinetic type: one word at a time, big and turning, then the line settles.
       tl.from(words, { scale: 2.6, rotation: function (k) { return k % 2 ? 12 : -12; }, opacity: 0, duration: 0.42, stagger: Math.min(0.32, (d * 0.5) / words.length), ease: 'back.out(2)' }, t + 0.1);
@@ -90,9 +238,13 @@ html, body { width: {{W}}px; height: {{H}}px; overflow: hidden; background: var(
       var places = Number(num.getAttribute('data-decimals')) || 0;
       var counter = { v: 0 };
       tl.from(num.parentNode, { y: 60, opacity: 0, duration: 0.4, ease: 'power3.out' }, t);
+      if (retro) {
+        tl.fromTo(num.parentNode, { scale: 0.3 }, { scale: 1, duration: 0.9, ease: 'elastic.out(1, 0.5)' }, t + 0.1);
+        tl.to(num.parentNode, { scaleY: 0.82, scaleX: 1.1, duration: 0.12, ease: 'power2.out', yoyo: true, repeat: 1 }, t + 0.2 + Math.min(2.2, d * 0.6));
+      }
       tl.to(counter, { v: target, duration: Math.min(2.2, d * 0.6), ease: 'power2.out', onUpdate: function () { num.textContent = counter.v.toLocaleString('en-US', { minimumFractionDigits: places, maximumFractionDigits: places }); } }, t + 0.15);
     }
-    var sub = el.querySelector('.sub'); if (sub) tl.from(sub, { y: 30, opacity: 0, duration: 0.4, ease: 'power3.out' }, t + 0.35);
+    var sub = el.querySelector('.sub'); if (sub) tl.from(sub, { y: 30, opacity: 0, duration: 0.4, ease: 'power3.out' }, t + (retro ? 0.95 : 0.35));
     if (shot) {
       if (fx === 'pop') { /* entrance done above */ }
       else if (fx === 'hinge') tl.from(shot, { rotationX: -70, transformOrigin: '50% 100%', opacity: 0, duration: 0.7, ease: 'power3.out' }, t + 0.2);
@@ -109,10 +261,18 @@ html, body { width: {{W}}px; height: {{H}}px; overflow: hidden; background: var(
     }
     var loader = el.querySelectorAll('.loader b');
     if (loader.length) tl.to(loader, { rotation: '+=720', duration: d, ease: 'none', stagger: 0.1 }, t);
+    // The brand mark: each outline is traced, then the color rises inside it and stays.
+    var traces = el.querySelectorAll('.mark-trace');
+    if (traces.length) {
+      var draw = Math.min(1.2, d * 0.3);
+      tl.to(traces, { strokeDashoffset: 0, duration: draw, ease: 'power3.out', stagger: 0.16 }, t + 0.1);
+      tl.fromTo(el.querySelectorAll('.mark-fill'), { clipPath: 'inset(100% 0% 0% 0%)' }, { clipPath: 'inset(0% 0% 0% 0%)', duration: Math.min(1.3, d * 0.32), ease: 'power3.out', stagger: 0.16 }, t + 0.1 + draw * 0.5);
+    }
     var btn = el.querySelector('.btn'); if (btn && fx !== 'pop') tl.from(btn, { scale: 0.6, opacity: 0, duration: 0.5, ease: 'back.out(1.7)' }, t + 0.6);
     var q = el.querySelector('.question'); if (q) tl.from(q, { y: 40, opacity: 0, duration: 0.5, ease: 'power3.out' }, t + Math.min(1.6, d * 0.4));
     var next = spec.scenes[i + 1];
-    if (next && next.effect === 'zoom-through') tl.to(el, { scale: 8, opacity: 0, duration: 0.4, ease: 'power3.in' }, t + d - 0.4);
+    if (retro) { if (next) tl.set(el, { opacity: 0 }, t + d + 0.6); }
+    else if (next && next.effect === 'zoom-through') tl.to(el, { scale: 8, opacity: 0, duration: 0.4, ease: 'power3.in' }, t + d - 0.4);
     else if (next && next.effect === 'shutter') {
       tl.to(el, { scaleY: 0.004, duration: 0.35, ease: 'power3.in' }, t + d - 0.5);
       tl.fromTo('#line', { scaleX: 0 }, { scaleX: 1, duration: 0.3, ease: 'power2.out' }, t + d - 0.6);

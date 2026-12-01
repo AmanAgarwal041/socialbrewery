@@ -54,8 +54,9 @@ import {
 import { sign, verifySignature } from './secure.js';
 import { AGENT_PROVIDERS, agentChat, agentKeyMissing, agentName, agentProvider, agentsReady, runAgent } from './agent.js';
 import { publicDir } from './paths.js';
-import { blobSize, blobStream, maxVideoBytes } from './storage.js';
-import { clearHistory, createMedia, ensureData, enqueue, getMedia, listAnalyses, listMedia, listPosts, loadHistory, mediaPath } from './store.js';
+import { blobSize, blobStream, maxVideoBytes, onWorkers } from './storage.js';
+import { clearHistory, createMedia, deleteMedia, ensureData, enqueue, getMedia, listAnalyses, listMedia, listPosts, loadHistory, mediaPath, updateMedia } from './store.js';
+import { addVoiceToMedia, MAX_VOICE_BYTES } from './media-voice.js';
 import { analyzeVideo } from './analysis.js';
 import { connectorDetails, connectorTokenFrom, handleRpc, mcpClientFrom } from './mcp.js';
 import {
@@ -279,6 +280,7 @@ async function health() {
     redirectUri: redirectUri(),
     url: appUrl(),
     maxUploadMb: Math.floor(maxVideoBytes() / 1024 / 1024),
+    voiceTrack: !onWorkers(),
   };
 }
 
@@ -1275,6 +1277,48 @@ async function orgRoute(req, res, url, ctx) {
   const mediaMatch = pathname.match(/^\/api\/media\/([0-9a-f-]{36})$/i);
   if (req.method === 'GET' && mediaMatch) {
     await serveMedia(req, res, mediaMatch[1]);
+    return;
+  }
+
+  // The title, the read-along script, and the posts a video is linked to. Any member can change these.
+  if (req.method === 'PATCH' && mediaMatch) {
+    const body = await readJsonBody(req);
+    const patch = {};
+    if (body.title !== undefined) patch.title = body.title;
+    if (body.script !== undefined) patch.script = body.script;
+    if (body.postIds !== undefined) patch.postIds = body.postIds;
+    if (!(await updateMedia(mediaMatch[1], patch))) throw fail('That video is not in the library.', 404);
+    sendJson(res, 200, { media: (await listMedia()).find((item) => item.id === mediaMatch[1]) });
+    return;
+  }
+
+  if (req.method === 'DELETE' && mediaMatch) {
+    requireRole(currentContext(), 'admin');
+    if (!(await deleteMedia(mediaMatch[1]))) throw fail('That video is not in the library.', 404);
+    sendJson(res, 200, { ok: true });
+    return;
+  }
+
+  // A recorded take laid over the video: voice only, or voice with the camera picture as an inset.
+  // The result is a new video.
+  const voiceMatch = pathname.match(/^\/api\/media\/([0-9a-f-]{36})\/voice$/i);
+  if (req.method === 'POST' && voiceMatch) {
+    const type = String(req.headers['content-type'] || '').split(';')[0].trim().toLowerCase();
+    if (!/^(audio|video)\/(webm|mp4|ogg|wav|x-wav|mpeg)$/.test(type)) throw fail('Send the recording as audio (webm, mp4, ogg, wav, or mp3).');
+    const audio = await readBody(req, MAX_VOICE_BYTES);
+    const media = await addVoiceToMedia({
+      id: voiceMatch[1],
+      audio,
+      offset: Number(url.searchParams.get('offset') || 0),
+      keepOriginal: url.searchParams.get('keep') === '1',
+      // Background noise is taken out of the recording unless the person switched that off.
+      clean: url.searchParams.get('clean') !== '0',
+      // A camera take: where the person's picture goes (see cameraBox for the units).
+      camera: url.searchParams.get('cam') === '1'
+        ? { x: url.searchParams.get('x'), y: url.searchParams.get('y'), size: url.searchParams.get('size'), shape: url.searchParams.get('shape'), border: url.searchParams.get('rim') !== '0' }
+        : null,
+    });
+    sendJson(res, 201, { media: (await listMedia()).find((item) => item.id === media.id) });
     return;
   }
 

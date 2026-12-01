@@ -17,6 +17,9 @@ const NETWORKS: { id: VideoNetwork; note: string }[] = [
   { id: 'Slack', note: 'Message with the clip' },
 ]
 
+/** A library video sent over from the dashboard's Videos page ("Post with the extension"). */
+export type Handoff = { mediaId: string; name: string; title: string; at: number }
+
 type LibraryItem = { id: string; name: string; mime: string; bytes: number; createdAt: string }
 
 export type VideoPlan = {
@@ -59,6 +62,8 @@ export function PostVideoView({
   signedIn,
   getToken,
   blocked,
+  handoff,
+  onHandoffTaken,
   onStart,
 }: {
   serverUrl: string
@@ -66,6 +71,9 @@ export function PostVideoView({
   getToken: () => Promise<string | null>
   /** Why starting is not possible right now, or empty. */
   blocked: string
+  /** A video the dashboard asked to post: it is downloaded from the library and picked. */
+  handoff?: Handoff | null
+  onHandoffTaken?: () => void
   onStart: (plan: VideoPlan) => void
 }) {
   const picker = useRef<HTMLInputElement>(null)
@@ -115,12 +123,12 @@ export function PostVideoView({
     setLibraryError('')
     try {
       const token = await getToken()
-      if (!token) throw new Error('Sign in again to download it.')
+      if (!token) throw new Error('Sign in to Socialbrewery in this browser, then try again, to bring the video over.')
       const res = await fetch(`${base}/api/media/${item.id}`, { headers: { Authorization: `Bearer ${token}` } })
       if (!res.ok) throw new Error(`Download failed (${res.status}).`)
       const blob = await res.blob()
       const typed = blob.type.startsWith('video/') ? blob : new Blob([blob], { type: item.mime || 'video/mp4' })
-      const saved = await addFile(typed, item.name, 'upload')
+      const saved = await addFile(typed, item.name, 'upload', item.id)
       await refresh(saved.id)
     } catch (err) {
       setLibraryError((err as Error).message)
@@ -128,6 +136,22 @@ export function PostVideoView({
       setFetching('')
     }
   }
+
+  // A video handed over from the dashboard: use the copy already in this browser, or download it.
+  const takenAt = useRef(0)
+  useEffect(() => {
+    if (!handoff || takenAt.current === handoff.at) return
+    takenAt.current = handoff.at
+    onHandoffTaken?.()
+    if (handoff.title) setTitle(handoff.title)
+    void (async () => {
+      const local = (await listFiles()).find((f) => f.mime.startsWith('video/') && f.libraryId === handoff.mediaId)
+      if (local) return void refresh(local.id)
+      setLibrary([])
+      await useLibraryVideo({ id: handoff.mediaId, name: handoff.name || 'video.mp4', mime: 'video/mp4', bytes: 0, createdAt: '' })
+    })()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [handoff])
 
   async function addLocal(files: FileList | null) {
     const file = files?.[0]
@@ -194,6 +218,11 @@ export function PostVideoView({
         {library && (
           <ul className="max-h-40 space-y-1 overflow-y-auto rounded-lg border border-border p-1">
             {library.length === 0 && !libraryError && <li className="px-2 py-1 text-xs text-muted-foreground">No videos in your organisation’s library yet.</li>}
+            {fetching && !library.some((item) => item.id === fetching) && (
+              <li className="flex items-center gap-2 px-2 py-1 text-xs text-muted-foreground">
+                <Loader2 className="size-3.5 shrink-0 animate-spin" /> Bringing the video over from Socialbrewery…
+              </li>
+            )}
             {library.map((item) => (
               <li key={item.id}>
                 <button disabled={!!fetching} onClick={() => void useLibraryVideo(item)} className="flex w-full items-center gap-2 rounded-md px-2 py-1 text-left text-xs hover:bg-muted disabled:opacity-60">

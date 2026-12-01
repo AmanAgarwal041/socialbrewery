@@ -8,6 +8,7 @@ import { motionGuide, renderMotionVideo, type MotionInput } from './motion'
 import { SCENE_SCHEMA } from '../../../src/studio-compose.js'
 import { GENERIC_PUBLISH, playbookFor } from './playbooks'
 import { createResearchHandlers, RESEARCH_TOOLS } from './research'
+import { writingGuide } from './writing'
 import { getFile, listFiles, type PostRecord, type Settings } from '../storage'
 
 export type ToolSpec = { name: string; description: string; schema: Record<string, unknown> }
@@ -111,6 +112,7 @@ export const TOOLS: ToolSpec[] = [
         scenes: { type: 'array', items: { ...SCENE_SCHEMA, properties: { ...(SCENE_SCHEMA.properties as object), image: { type: 'string', description: 'A REAL screenshot: an https URL, or file:<id> of an image from list_files.' }, narration: { type: 'string', description: 'What the narrator says over this scene: one or two short spoken sentences that add to the on-screen text. Defaults to the headline and sub; "" keeps the scene silent.' } } } },
         cta: { type: 'object', properties: { label: { type: 'string' }, url: { type: 'string' } } },
         question: { type: 'string', description: 'Open question for the end card.' },
+        style: { type: 'string', description: 'Motion style id from get_motion_guide. "one-dot" changes the whole look: flat paper or black, plain type, one accent dot that travels between scenes. "retro-pop" also changes the whole look: color blocks, chunky sign lettering with a hollow word, bouncing letters, and moving filler shapes.' },
         fps: { type: 'integer', enum: [24, 30, 60] },
         voiceover: { type: 'boolean', description: 'Default true. false only when the user asked for a silent video.' },
       },
@@ -119,8 +121,14 @@ export const TOOLS: ToolSpec[] = [
   },
   {
     name: 'get_motion_guide',
-    description: 'The Video Studio guide for make_motion_video: motion styles (kinetic typography, soft pop, product launch, cinematic, and more), copy rules, and scene effects. Pass a style id to read one in full.',
+    description: 'The Video Studio guide for make_motion_video: motion styles (kinetic typography, soft pop, one dot, retro pop, product launch, cinematic, and more), copy rules, and scene effects. Pass a style id to read one in full.',
     schema: obj({ style: { type: 'string' } }),
+  },
+  {
+    name: 'get_writing_guide',
+    description:
+      'The humanizer writing guide: how to find and remove AI writing tells (not-X-but-Y contrasts, one-line closers, staged openers, forced triads, dashes, inflated claims, stock AI words, bold labels, chat leftovers) without changing a fact. Read it once, then run its process on every article, post, script, voiceover line, or reply before you show it or type it into a page.',
+    schema: obj({}),
   },
   {
     name: 'record_post',
@@ -294,6 +302,10 @@ export function createExecutor(ctx: ToolContext) {
         text: `Rendered ${result.file.name}: ${result.seconds.toFixed(1)} s, ${result.width}x${result.height}, ${result.codec === 'avc' ? 'H.264' : 'VP9'}, ${audio}, ${(result.file.size / 1024 / 1024).toFixed(1)} MB. File id: ${result.file.id}.${result.note ? ` Note: ${result.note}` : ''} The image is four frames at 15%, 40%, 65%, and 90%.`,
         image: { data: result.sheet, mime: 'image/jpeg' },
       }
+    },
+
+    async get_writing_guide() {
+      return { text: writingGuide() }
     },
 
     async get_motion_guide({ style }) {

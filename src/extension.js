@@ -1,7 +1,7 @@
 import path from 'node:path';
 import { randomBytes } from 'node:crypto';
 import { orgDataDir } from './context.js';
-import { NETWORKS, addPost, brewChatFile, loadHistory, readJson, removeBrewChat, updateJson } from './store.js';
+import { NETWORKS, addPost, brewChatFile, getMedia, loadHistory, readJson, removeBrewChat, updateJson } from './store.js';
 
 // One person's conversations in an organisation, shared by the Chrome extension and the dashboard.
 // Extension runs (extension/): what someone asked, what the agent did in their tabs, and what got
@@ -17,6 +17,7 @@ const STATUSES = new Set(['running', 'done', 'stopped', 'error']);
 const KINDS = new Set(['user', 'assistant', 'action', 'approval']);
 const SOURCES = new Set(['extension', 'dashboard']);
 const ID = /^[\w-]{1,64}$/;
+const MEDIA_ID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
 
 function fail(message, status = 400) {
   const err = new Error(message);
@@ -64,7 +65,8 @@ function cleanRun(run) {
         ...(s.kind === 'approval' ? { approved: Boolean(s.approved) } : {}),
       })),
     posts: (Array.isArray(run.posts) ? run.posts : [])
-      .map((p) => ({ network: text(p?.network, 40), url: cleanLink(p?.url), title: text(p?.title, 200), at: time(p?.at) }))
+      // `mediaId`: the library video the post was made from (Post a video with a video from the library).
+      .map((p) => ({ network: text(p?.network, 40), url: cleanLink(p?.url), title: text(p?.title, 200), at: time(p?.at), ...(MEDIA_ID.test(String(p?.mediaId || '')) ? { mediaId: String(p.mediaId).toLowerCase() } : {}) }))
       .filter((p) => p.url)
       .slice(0, 50),
   };
@@ -122,6 +124,8 @@ export async function mergeExtensionRuns(userId, body) {
       url: post.url,
       createdAt: new Date(post.at || Date.now()).toISOString(),
       source: 'extension',
+      // Only a video that is really in this organisation's library is linked.
+      ...(post.mediaId && (await getMedia(post.mediaId)) ? { mediaId: post.mediaId } : {}),
     });
   }
   return doc;

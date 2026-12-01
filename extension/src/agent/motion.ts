@@ -10,6 +10,7 @@ import { AudioBufferSource, BufferTarget, CanvasSource, getFirstEncodableAudioCo
 import gsapSource from 'gsap/dist/gsap.min.js?raw'
 import interUrl from '../../../studio/fonts/Inter.ttf?url'
 import monoUrl from '../../../studio/fonts/GeistMono.ttf?url'
+import bungeeUrl from '../../../studio/fonts/Bungee.ttf?url'
 import template from '../../../studio/templates/composition.html?raw'
 import defaultBrand from '../../../studio/brands/default.json'
 import { composeHtml, normalizeBrand, type Brand } from '../../../src/studio-compose.js'
@@ -46,6 +47,8 @@ export type MotionInput = {
   format?: '9x16' | '16x9'
   brand?: Record<string, unknown>
   scenes: Record<string, unknown>[]
+  /** Motion style id. `one-dot` and `retro-pop` change the whole look. */
+  style?: string
   cta?: { label?: string; url?: string }
   question?: string
   fps?: number
@@ -121,13 +124,16 @@ async function inlineImages(scenes: Record<string, unknown>[]) {
 export async function buildComposition(input: MotionInput) {
   if (!Array.isArray(input.scenes) || !input.scenes.length) throw new Error('Give at least one scene.')
   const brand = normalizeBrand((input.brand || {}) as Record<string, unknown>, normalizeBrand({}, defaultBrand as Brand))
-  const out = composeHtml(template, { format: input.format || '9x16', brand, scenes: await inlineImages(input.scenes), cta: input.cta, question: input.question })
+  const out = composeHtml(template, { format: input.format || '9x16', brand, scenes: await inlineImages(input.scenes), cta: input.cta, question: input.question, style: input.style })
   if (out.duration > MAX_SECONDS) throw new Error(`That is ${out.duration.toFixed(1)} s; render at most ${MAX_SECONDS} s in the browser.`)
   const [inter, mono] = await Promise.all([fontDataUrl(interUrl), fontDataUrl(monoUrl)])
+  // The retro-pop look is the only one that uses the sign lettering font, so it is inlined only then.
+  const bungee = out.html.includes('class="look-retro"') ? await fontDataUrl(bungeeUrl) : ''
   const html = out.html
     .replace(/<script src="https:\/\/cdn\.jsdelivr\.net\/npm\/gsap@[^"]+"><\/script>/, () => `<script>${gsapSource.replace(/<\/script/gi, '<\\/script')}</script>`)
     .replace('url("fonts/Inter.ttf")', () => `url("${inter}")`)
     .replace('url("fonts/GeistMono.ttf")', () => `url("${mono}")`)
+    .replace('url("fonts/Bungee.ttf")', (m) => (bungee ? `url("${bungee}")` : m))
   return { ...out, html }
 }
 

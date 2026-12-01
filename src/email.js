@@ -5,6 +5,7 @@ import { cfg, currentContext, orgDataDir } from './context.js';
 import { readJson, updateJson } from './store.js';
 import { safeEqual, sha256, sign, verifySignature } from './secure.js';
 import { connectSmtp, validateSmtp } from './smtp.js';
+import { WRITING_DIGEST } from './writing.js';
 import { blobSize, onWorkers, readBlobRange, removeEntry, writeBlob } from './storage.js';
 
 // Leads and email campaigns, sent with the organisation's own Resend account or SMTP server.
@@ -1277,7 +1278,8 @@ Return only JSON: {"subject": "...", "body": "..."}.
 - The body is plain text with blank lines between short paragraphs, under 180 words, written like a person, with one clear call to action.
 - Personalise with merge fields where it reads naturally: {{first_name|there}}, {{company}}. Use only these fields.
 - Don't add a signature placeholder, an unsubscribe line, or a postal address; those are added automatically.
-- Never invent facts, numbers, customers, or offers the brief doesn't give you.`;
+- Never invent facts, numbers, customers, or offers the brief doesn't give you.
+${WRITING_DIGEST}`;
 
 export function parseDraft(content) {
   const raw = String(content || '').trim().replace(/^```(?:json)?\s*/i, '').replace(/\s*```$/, '');

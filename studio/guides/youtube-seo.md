@@ -1,7 +1,7 @@
 # YouTube SEO
 
 - Title: keyword first, under 70 characters, no clickbait the video does not pay off.
-  Example: "OpenLIT Enterprise: LLM Observability with RBAC, Audit Logs and Alerts".
+  Example: "AI Agent ROI: What Each Agent Costs and Returns, with OpenLIT".
 - Description: first 2 lines carry the hook plus the main keyword and the CTA link. Then chapters (landscape),
   then links (site, docs, GitHub), then 3 hashtags.
 - Tags: at most 15, each under 30 characters (the tool cuts longer ones). Mix brand, category and problem tags.
